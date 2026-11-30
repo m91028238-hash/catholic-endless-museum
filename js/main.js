@@ -1,11 +1,15 @@
 import * as THREE from 'three';
-import { PERIODS } from './periods.js?v=3';
+import { CENTURIES } from './periods.js?v=4';
 const EYE=2.05, SPEED=3.1, RUN=1.0; // adult eye height; long, quick stride (m/s)
-const V=3;
+const V=4;
 const ROOMS={
-  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=3'),
-  sg_bishops:()=>import('./rooms/sg_bishops.js?v=3'),
-  sg_chapel:()=>import('./rooms/sg_chapel.js?v=3')
+  cor_apollo:()=>import('./rooms/cor_apollo.js?v=4'),
+  cor_peirene:()=>import('./rooms/cor_peirene.js?v=4'),
+  cor_northmkt:()=>import('./rooms/cor_northmkt.js?v=4'),
+  va_laterizio:()=>import('./rooms/va_laterizio.js?v=4'),
+  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=4'),
+  sg_chapel:()=>import('./rooms/sg_chapel.js?v=4'),
+  sg_bishops:()=>import('./rooms/sg_bishops.js?v=4')
 };
 const $=s=>document.querySelector(s);
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
@@ -16,7 +20,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.75:2));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.NoToneMapping;
 stage.appendChild(renderer.domElement);
-const camera=new THREE.PerspectiveCamera(isTouch?70:62,1,0.05,200);
+const camera=new THREE.PerspectiveCamera(isTouch?70:62,1,0.08,1200);
 camera.rotation.order='YXZ';
 let scene=null, room=null, current=null;
 const P={x:0,y:0,z:0,yaw:0,pitch:0};let entering=false;
@@ -32,19 +36,30 @@ addEventListener('resize',resize);resize();
 function buildMenu(){
   const ol=$('#periods');ol.innerHTML='';
   const sp=$('#spine');sp.innerHTML='';
-  PERIODS.forEach(p=>{
-    const li=document.createElement('li');if(p.room)li.className='built';
-    li.innerHTML=`<div class="pd">${p.dates}</div><div class="pn">${p.name}</div>`;
-    if(p.room){const r=ROOM_INFO[p.room];li.innerHTML+=`<div class="rm">${r.name}, ${r.place} · ${r.date}</div>`;const b=document.createElement('button');b.textContent='Enter';b.onclick=()=>enter(p.room);li.appendChild(b);}
-    else li.innerHTML+=`<div class="closed">Not yet rebuilt</div>`;
+  CENTURIES.forEach(c=>{
+    const li=document.createElement('li');if(c.rooms.length)li.className='built';
+    li.innerHTML=`<div class="pn">${c.dates}</div>`;
+    if(c.rooms.length){
+      c.rooms.forEach(id=>{
+        const r=ROOM_INFO[id];
+        const row=document.createElement('div');row.className='rm';
+        row.innerHTML=`<div class="tx">${r.name}, ${r.place} · ${r.date}</div>`;
+        const b=document.createElement('button');b.textContent='Enter';b.onclick=()=>enter(id);
+        row.appendChild(b);li.appendChild(row);
+      });
+    } else li.innerHTML+=`<div class="closed">Not yet rebuilt</div>`;
     ol.appendChild(li);
-    const i=document.createElement('i');i.dataset.p=p.id;if(p.room)i.className='built';sp.appendChild(i);
+    const i=document.createElement('i');i.dataset.p=c.id;if(c.rooms.length)i.className='built';sp.appendChild(i);
   });
 }
 const ROOM_INFO={
-  sg_vestibule:{name:'Catacombs of San Gennaro, upper vestibule',place:'Naples',date:'2nd–3rd century',period:'early'},
-  sg_bishops:{name:'Catacombs of San Gennaro, Crypt of the Bishops',place:'Naples',date:'5th–6th century',period:'fathers'},
-  sg_chapel:{name:'Catacombs of San Gennaro, chapel of St Agrippinus',place:'Naples',date:'3rd–8th century',period:'earlymed'}
+  cor_apollo:{name:'Temple of Apollo',place:'Ancient Corinth',date:'standing in the 1st century',period:'c1'},
+  cor_peirene:{name:'Fountain of Peirene',place:'Ancient Corinth',date:'Roman fountain, 1st century city',period:'c1'},
+  cor_northmkt:{name:'North Market (North Stoa)',place:'Ancient Corinth',date:'Roman colony, 1st century',period:'c1'},
+  va_laterizio:{name:'Via Appia Antica, Laterizio I and II',place:'Rome',date:'Appian Way, 1st century',period:'c1'},
+  sg_vestibule:{name:'Catacombs of San Gennaro, upper vestibule',place:'Naples',date:'2nd–3rd century',period:'c2'},
+  sg_chapel:{name:'Catacombs of San Gennaro, chapel of St Agrippinus',place:'Naples',date:'3rd century (joined as a chapel in the 8th)',period:'c3'},
+  sg_bishops:{name:'Catacombs of San Gennaro, Crypt of the Bishops',place:'Naples',date:'5th–6th century',period:'c5'}
 };
 buildMenu();
 fetch('ASSETS.md?v='+V).then(r=>r.text()).then(t=>{ $('#credits').innerHTML='<pre style="white-space:pre-wrap;font:inherit">'+t.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</pre>'; }).catch(()=>{});
@@ -63,11 +78,12 @@ function getRoom(id){
   return cache[id];
 }
 function dispose(sc){sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){[].concat(o.material).forEach(m=>{for(const k in m)if(m[k]&&m[k].isTexture)m[k].dispose();m.dispose()})}})}
-function neighbours(id){return new Set([id,...((cache[id]&&cache[id].room&&cache[id].room.doors)||[]).map(d=>d.to)])}
 function preloadNext(){
-  const keep=new Set(Object.keys(ROOMS)); if(current) keep.add(current);
+  const keep=new Set();
+  if(current) keep.add(current);
+  for(const d of (room&&room.doors)||[]) if(ROOMS[d.to]) keep.add(d.to);
   for(const k in cache){ if(!keep.has(k)){const c=cache[k];delete cache[k];c.then(r=>dispose(r.scene)).catch(()=>{});} }
-  let t=0; for(const id of keep) if(id!==current){ setTimeout(()=>{getRoom(id).catch(()=>{})},t); t+=200; } }
+  let t=0; for(const id of keep) if(id!==current){ setTimeout(()=>{getRoom(id).catch(()=>{})},t); t+=250; } }
 const fade=$('#fade');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function fadeTo(o,ms){fade.style.transition=`opacity ${ms}ms ease`;fade.style.opacity=o;return wait(ms);}
@@ -167,7 +183,7 @@ addEventListener('orientationchange',()=>setTimeout(resize,250));
 // ---------- door labels (projected, small) ----------
 function makeDoorLabels(){const c=$('#doorlabels');c.innerHTML='';(room.doors||[]).forEach(d=>{const el=document.createElement('div');el.className='dl';el.innerHTML=d.label+(d.sub?`<small>${d.sub}</small>`:'');c.appendChild(el);d.el=el;});}
 const v3=new THREE.Vector3();
-function updateLabels(){(room.doors||[]).forEach(d=>{v3.set(d.lx,d.ly,d.lz).project(camera);const dist=Math.hypot(P.x-d.lx,P.z-d.lz);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&dist<16;d.el.style.display=vis?'block':'none';if(vis){d.el.style.left=((v3.x+1)/2*innerWidth)+'px';d.el.style.top=((1-v3.y)/2*innerHeight)+'px';d.el.style.opacity=Math.max(.35,Math.min(1,1.4-dist/14));}})}
+function updateLabels(){(room.doors||[]).forEach(d=>{v3.set(d.lx,d.ly,d.lz).project(camera);const dist=Math.hypot(P.x-d.lx,P.z-d.lz);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&dist<40;d.el.style.display=vis?'block':'none';if(vis){d.el.style.left=((v3.x+1)/2*innerWidth)+'px';d.el.style.top=((1-v3.y)/2*innerHeight)+'px';d.el.style.opacity=Math.max(.35,Math.min(1,1.4-dist/28));}})}
 
 // ---------- step ----------
 let last=performance.now(),noteT='';
@@ -199,4 +215,4 @@ function loop(){const now=performance.now();const dt=Math.min(.05,(now-last)/100
 renderer.setAnimationLoop(loop);
 G.step=step;G.showMenu=showMenu;
 const q=new URLSearchParams(location.search); if(q.get('dev')&&q.get('room')) enter(q.get('room')); // test-only entry; unbuilt rooms stay closed in the timeline
-else setTimeout(()=>preloadNext(),600);
+else setTimeout(()=>{getRoom('cor_apollo').catch(()=>{});},600);

@@ -1,8 +1,11 @@
-import { scanRoom } from './scan.js?v=3';
-const { build } = scanRoom({ file:'e8f0c8', v:3,
+import { scanRoom } from './scan.js?v=4';
+const { build } = scanRoom({ file:'e8f0c8', v:4,
   spawn:{ x:-1.97, z:1.5, yaw:-Math.PI/2 },
   // the stairs down at the side of the nave (the survey stops there)
-  doors:[ { x:-0.85, z:5.05, r:0.6, lx:-0.85, lz:5.6, label:'Back to the timeline', to:'menu' } ],
+  doors:[
+    { x:-0.85, z:5.05, r:0.6, lx:-0.85, lz:5.6, label:'On to: the 5th century', sub:'Crypt of the Bishops · 4th century not yet rebuilt', to:'sg_bishops' },
+    { x:-1.97, z:3.6, r:0.8, lx:-1.97, lz:3.6, label:'Back: the upper vestibule', sub:'2nd–3rd century', to:'sg_vestibule' }
+  ],
   spots:[ { x:10.0, z:1.5, r:6, title:'Chancel with altar and bishop’s chair, 8th century' } ],
   note:'Chapel of St Agrippinus, lower level: three burial chambers joined in the 8th century (survey scan)',
   plaque:{ title:'Chapel of St Agrippinus, Catacombs of San Gennaro, Naples',

@@ -22,3 +22,21 @@ that their authors made downloadable, under each model's own licence: https://hu
 ## Software
 
 - three.js r170, MIT licence (vendor/THREE-LICENSE.txt)
+
+## 3D survey scans (1st century)
+
+Licensed photogrammetry of real sites, shown unlit exactly as captured. Changes made here: recentred,
+mesh simplified, textures re-encoded as WebP (or vertex colours kept where the source has no texture),
+meshopt compression. Nothing has been added to or removed from the scans.
+Files obtained from the open Objaverse 1.0 dataset (Allen Institute for AI), which redistributes
+Sketchfab models that their authors made downloadable, under each model's own licence:
+https://huggingface.co/datasets/allenai/objaverse
+
+- "Temple Of Apollo at Corinth" by jamesherbst, CC BY 4.0
+  https://sketchfab.com/3d-models/da12db140004405d96388f8948ab2cd1
+- "Fountain of Peirene - Corinth (CyArk Dataset)" by vashar (CyArk survey), CC BY 4.0
+  https://sketchfab.com/3d-models/47aba312ea00406d84b1b90f216da90e
+- "North Markets at Corinth" by jamesherbst, CC BY 4.0
+  https://sketchfab.com/3d-models/9a25a4af99f846b28bc87e27914751c3
+- "Via Appia Antica – Laterizio I & II" by Mapping the Via Appia, CC BY 4.0
+  https://sketchfab.com/3d-models/8a94931d79f2425384a8195379b3fe08

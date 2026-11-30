@@ -2,7 +2,7 @@ import json,sys,math,io
 from playwright.sync_api import sync_playwright
 from PIL import Image
 B=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8977/'; R={}; errs=[]
-CHAIN=[('sg_vestibule','Crypt of the Bishops'),('sg_bishops','St Agrippinus'),('sg_chapel','timeline')]
+CHAIN=[('cor_apollo','Fountain of Peirene'),('cor_peirene','the North Market'),('cor_northmkt','the Via Appia'),('va_laterizio','2nd–3rd'),('sg_vestibule','On to: the 3rd'),('sg_chapel','On to: the 5th')]
 def ev(p,t,pid,x,y,target='canvas'):
     sel='#stage canvas' if target=='canvas' else target
     p.evaluate(f"""(()=>{{const c={'window' if t in ('pointerup','pointermove') else f"document.querySelector('{sel}')"};c.dispatchEvent(new PointerEvent('{t}',{{pointerId:{pid},pointerType:'touch',clientX:{x},clientY:{y},bubbles:true}}))}})()""")
@@ -16,17 +16,35 @@ def watch(p):  # records whether the loading screen showed and the fade's peak d
     p.evaluate("""window._tr={load:false,peak:0,t0:0,t1:0};const L=document.querySelector('#loading'),F=document.querySelector('#fade');
       clearInterval(window._ti);window._ti=setInterval(()=>{const o=+getComputedStyle(F).opacity;if(o>0.02&&!_tr.t0)_tr.t0=performance.now();if(_tr.t0&&o<0.02&&!_tr.t1&&_tr.peak>0.9)_tr.t1=performance.now();_tr.peak=Math.max(_tr.peak,o);if(L.classList.contains('on'))_tr.load=true;},16)""")
 def stand(p,door):
-    p.evaluate(f"""(()=>{{const d=G.room.doors.find(d=>d.label.includes('{door}'));const sx=G.room.spawn.x,sz=G.room.spawn.z;
-      const L=Math.hypot(d.x-sx,d.z-sz),ux=(d.x-sx)/L,uz=(d.z-sz)/L;let k=Math.min(1.6,L-0.2);
-      G.P.x=d.x-ux*k;G.P.z=d.z-uz*k;G.P.y=G.room.floorAt(G.P.x,G.P.z);G.P.yaw=Math.atan2(-ux,-uz);G.P.pitch=0}})()""")
+    p.evaluate(f"""(()=>{{const d=G.room.doors.find(d=>d.label.includes({json.dumps(door)}));
+      if(!d) throw new Error('no door '+{json.dumps(door)});
+      const sx=G.room.spawn.x,sz=G.room.spawn.z;
+      const L=Math.hypot(d.x-sx,d.z-sz),ux=(d.x-sx)/L,uz=(d.z-sz)/L;
+      let k=Math.min(Math.max(d.r+0.9,2.4),Math.max(0.8,L-0.25));
+      // if the default approach is not walkable, step k back until it is
+      const tryK=[k,2.8,3.2,2.0,1.8];
+      let ok=false;
+      for(const kk of tryK){{
+        const x=d.x-ux*kk,z=d.z-uz*kk;
+        if(G.room.walk(x,z)||G.room.floorAt(x,z)!=null){{
+          // walk() mutates the floor cursor; reset after probes
+          G.P.x=x;G.P.z=z;k=kk;ok=true;break;
+        }}
+      }}
+      if(!ok){{G.P.x=d.x-ux*k;G.P.z=d.z-uz*k;}}
+      G.P.yaw=Math.atan2(-ux,-uz);G.P.pitch=0;
+      if(G.room.snap)G.room.snap(G.P.x,G.P.z);
+      G.P.y=G.room.floorAt(G.P.x,G.P.z);
+      (G.room.doors||[]).forEach(dd=>dd.armed=Math.hypot(G.P.x-dd.x,G.P.z-dd.z)>dd.r+0.5);
+    }})()""")
 with sync_playwright() as pw:
   b=pw.chromium.launch(args=['--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
   for name,vp,touch in [('phone',{'width':412,'height':915},True),('desktop',{'width':1280,'height':800},False)]:
     ctx=b.new_context(viewport=vp,has_touch=touch,is_mobile=touch,device_scale_factor=1)
     p=ctx.new_page(); p.on('console',lambda m: m.type=='error' and errs.append(name+': '+m.text)); p.on('pageerror',lambda e: errs.append(name+' PAGEERR '+str(e)))
-    p.goto(B+'?v=3'); p.wait_for_timeout(1500)
+    p.goto(B+'?v=4'); p.wait_for_timeout(1500)
     r={'enterButtons':p.evaluate("document.querySelectorAll('#periods button').length")}
-    p.locator('#periods li').first.locator('button').click()
+    p.locator('#periods button').first.click()
     p.wait_for_function('window.G&&G.ready===true&&!document.querySelector("#menu").classList.contains("open")',timeout=180000); p.wait_for_timeout(800)
     r['entered']=p.evaluate("document.querySelector('#room').textContent")
     W,H=vp['width'],vp['height']
@@ -96,12 +114,14 @@ with sync_playwright() as pw:
       p.wait_for_timeout(300)
       tr=p.evaluate('_tr'); lf=p.evaluate('window._lastFade||null'); fd=round(lf,2) if lf else (round((tr['t1']-tr['t0'])/1000,2) if tr['t1'] else None)
       if arr is not None:
-        p.evaluate("G.P.x=G.room.spawn.x;G.P.z=G.room.spawn.z;G.P.yaw=G.room.spawn.yaw;G.P.pitch=G.room.spawn.pitch||0")
+        p.evaluate("""(()=>{G.P.x=G.room.spawn.x;G.P.z=G.room.spawn.z;G.P.yaw=G.room.spawn.yaw;G.P.pitch=G.room.spawn.pitch||0;
+          if(G.room.snap)G.room.snap(G.P.x,G.P.z);G.P.y=G.room.floorAt(G.P.x,G.P.z);
+          (G.room.doors||[]).forEach(d=>d.armed=Math.hypot(G.P.x-d.x,G.P.z-d.z)>d.r+0.5);})()""")
         p.wait_for_timeout(300); arr['arrivalViewDarkFrac']=dark(p.screenshot())
       chain.append({'from':before,'door':door,'to':ok,'fade_s':fd,'fadePeak':round(tr['peak'],2),'loadingScreenShown':tr['load'],'arrival':arr})
     r['doorChain']=chain
     R[name]=r; ctx.close()
-  ctx=b.new_context(viewport={'width':915,'height':412},has_touch=True,is_mobile=True); p=ctx.new_page(); p.goto(B+'?dev=1&room=sg_vestibule&v=3'); p.wait_for_function('window.G&&G.ready===true',timeout=180000)
+  ctx=b.new_context(viewport={'width':915,'height':412},has_touch=True,is_mobile=True); p=ctx.new_page(); p.goto(B+'?dev=1&room=sg_vestibule&v=4'); p.wait_for_function('window.G&&G.ready===true',timeout=180000)
   bb=p.locator('#plaque').bounding_box(); jb=p.locator('#joy').bounding_box()
   R['landscape']={'canvas':p.evaluate("[document.querySelector('canvas').clientWidth,document.querySelector('canvas').clientHeight]"),'plaque':[round(bb['x']),round(bb['y']),round(bb['width']),round(bb['height'])],'joy':[round(jb['x']),round(jb['y']),round(jb['width'])]}; ctx.close()
 print(json.dumps(R,indent=1,ensure_ascii=False)); print('ERRS',errs)

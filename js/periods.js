@@ -1,11 +1,24 @@
-// The organising path: early Church to modern times. A period only opens when a real, named place
-// for it is in the museum as a measured survey scan (or exact rebuild) that has passed photo comparison.
-export const PERIODS=[
-  {id:'early',dates:'c. 30 – 313',name:'The early Church',room:'sg_vestibule'},
-  {id:'fathers',dates:'313 – 600',name:'The age of the Fathers',room:'sg_bishops'},
-  {id:'earlymed',dates:'600 – 1050',name:'The early Middle Ages',room:'sg_chapel'},
-  {id:'medieval',dates:'1050 – 1400',name:'The high and late Middle Ages',room:null, candidate:'Scrovegni Chapel, Padua (1303–05) – research done, reconstruction not yet passed photo comparison'},
-  {id:'renaissance',dates:'1400 – 1600',name:'The Renaissance',room:null},
-  {id:'baroque',dates:'1600 – 1800',name:'The Catholic Reformation and the Baroque',room:null},
-  {id:'modern',dates:'1800 – today',name:'Modern times',room:null},
+// Timeline by century. A century lists a place only when a real, named site has been rebuilt from a licensed survey scan and has passed photo comparison.
+export const CENTURIES=[
+  {id:'c1',dates:'1st century AD',rooms:['cor_apollo','cor_peirene','cor_northmkt','va_laterizio']},
+  {id:'c2',dates:'2nd century AD',rooms:['sg_vestibule']},
+  {id:'c3',dates:'3rd century AD',rooms:['sg_chapel']},
+  {id:'c4',dates:'4th century AD',rooms:[]},
+  {id:'c5',dates:'5th century AD',rooms:['sg_bishops']},
+  {id:'c6',dates:'6th century AD',rooms:[]},
+  {id:'c7',dates:'7th century AD',rooms:[]},
+  {id:'c8',dates:'8th century AD',rooms:[]},
+  {id:'c9',dates:'9th century AD',rooms:[]},
+  {id:'c10',dates:'10th century AD',rooms:[]},
+  {id:'c11',dates:'11th century AD',rooms:[]},
+  {id:'c12',dates:'12th century AD',rooms:[]},
+  {id:'c13',dates:'13th century AD',rooms:[]},
+  {id:'c14',dates:'14th century AD',rooms:[]},
+  {id:'c15',dates:'15th century AD',rooms:[]},
+  {id:'c16',dates:'16th century AD',rooms:[]},
+  {id:'c17',dates:'17th century AD',rooms:[]},
+  {id:'c18',dates:'18th century AD',rooms:[]},
+  {id:'c19',dates:'19th century AD',rooms:[]},
+  {id:'c20',dates:'20th century AD',rooms:[]},
+  {id:'c21',dates:'21st century AD',rooms:[]},
 ];

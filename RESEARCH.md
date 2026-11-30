@@ -76,3 +76,59 @@ Disclosures:
   Baptistery of Neon, Ravenna (Jeremy.Christopher, CC BY): the dome and upper zone are good, but the lower walls at eye
   level are melted or incomplete.
 - Licence: CC BY-NC 4.0, so the museum must stay free and non-commercial (no ads, no paid access).
+
+
+## Century timeline (v4)
+
+The path is now listed by century (1st century AD through 21st). A century is closed (“Not yet rebuilt”)
+until it has a real, photo-matched survey scan. Existing San Gennaro rooms were moved out of the old
+multi-century buckets: upper vestibule into the 2nd century (dated 2nd–3rd on the plaque); chapel of
+St Agrippinus into the 3rd (two chambers of the 3rd century, joined as a chapel in the 8th, disclosed);
+Crypt of the Bishops into the 5th (mosaics 5th–6th). Doors now follow that order. The 4th century and
+all centuries after the 5th remain listed and closed.
+
+## 1st century (v4) — four places, target ten
+
+Objaverse 1.0 (~798,759 models) was searched for the requested 1st-century sites (Capernaum and the
+House of Peter, Jerusalem pools and tomb, Cenacle, Bethlehem grotto, Nazareth, the Galilee boat,
+Mamertine / Tullianum, Domine Quo Vadis / Via Appia, Ephesus theatre and House of Mary, Corinth bema,
+Areopagus, Philippi prison, Caesarea Maritima, Antioch grotto, Patmos, Pompeii/Herculaneum Christian
+house, Vatican necropolis, Circus of Nero, Colosseum, Arch of Titus, Roman Forum). Allowed licences
+only (CC0, CC BY, CC BY-SA, CC BY-NC). Shipped only where a walkable scan passed eye-level comparison
+with Wikimedia Commons photographs.
+
+Shipped:
+1. Temple of Apollo, Ancient Corinth (jamesherbst, CC BY 4.0). Seven standing Doric columns and
+   architrave match Commons photographs of the temple (e.g. “Temple of Apollo, built ca. 540 BC,
+   Corinth”). The temple is older than the Church; it is included as the landmark of the city of
+   Acts 18. QC: research/c1/qc/good/apollo_spawn.png.
+2. Fountain of Peirene, Ancient Corinth (CyArk dataset, model by vashar, CC BY 4.0). The courtyard,
+   six arched spring chambers and two standing columns match Commons views of the fountain.
+   QC: research/c1/qc/good/peirene_spawn.png.
+3. North Market (North Stoa), Ancient Corinth (jamesherbst, CC BY 4.0). Excavated commercial
+   colonnade on the north side of the forum, including modern protective covers also visible in
+   Commons “Nord-Stoa” photographs. QC: research/c1/qc/good/northmkt_spawn.png.
+4. Via Appia Antica, Laterizio I and II, Rome (Mapping the Via Appia, CC BY 4.0). The two brick
+   tombs beside the road match Commons photographs of “Monumento Funerario c.d. Laterizio I, II”.
+   The Quo Vadis meeting is disclosed as late-antique tradition, not a New Testament event; the
+   tombs themselves are not given a narrower date than Roman latericium. Source has vertex colours,
+   no texture. QC: research/c1/qc/good/laterizio_spawn.png.
+
+Not shipped (honest under-ten):
+- No open walkable scan was found for Capernaum, the Jerusalem sites, the Cenacle, the Nativity
+  grotto, Nazareth (the only “Nazareth” hits were a modern house and a Museum of the Bible
+  reconstruction in Washington, DC), the Galilee boat, the Mamertine prison, Antioch, Patmos,
+  Caesarea, Philippi (only coarse latrines), the Vatican necropolis, or a measured Colosseum
+  (hits were ornaments, a Minecraft model, a thin façade slice, or Google Earth).
+- House of Mary (Meryemana) parts were unconfirmed against Meryem Ana Evi and were dropped.
+- Library of Celsus is 2nd century and was held back.
+- “Ancient Corinth” (FUD-UJEP) is a second scan of Peirene and was not counted as a separate place.
+- Other Via Appia tombs in the Mapping the Via Appia set were untextured or almost only grass.
+- Asklepieion at Corinth and “East Of Theater2020” (both jamesherbst, CC BY) were downloaded and
+  walked, then dropped: the Asklepieion has no usable Commons site photograph and the eye-level
+  mesh at the walkable spawn is too coarse to match; East of the Theater is a noisy excavation
+  cut that could not be matched to photographs of the theatre or the Erastus inscription.
+- A 2nd-century fill was not started, beyond moving the existing San Gennaro vestibule into place.
+
+Smithsonian 3D, Zenodo, Scan the World and Europeana remain to be exhausted if further 1st-century
+scans appear; the Objaverse pass was the method that had already worked.

@@ -6,7 +6,7 @@ html,body{height:100%;background:#1d1914;color:#d9cdb8;font-family:Georgia,'Time
 body.playing #top{display:block}
 #where{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #when{opacity:.75;margin-right:.5em}
-#spine{display:flex;gap:3px;margin-top:4px;max-width:340px}
+#spine{display:flex;gap:2px;margin-top:4px;max-width:min(420px,calc(100vw - 120px))}
 #spine i{flex:1;height:3px;border-radius:2px;background:rgba(210,198,176,.18)}
 #spine i.built{background:rgba(210,198,176,.38)}
 #spine i.here{background:#b9a27a}
@@ -32,12 +32,14 @@ body.playing.touch #joy{display:block}
 .sub{font-size:.8rem;opacity:.8;margin:8px 0 12px;line-height:1.5}.sub.small{font-size:.7rem;opacity:.6}
 #periods{list-style:none;border-left:2px solid rgba(210,198,176,.2);margin:14px 0 14px 6px}
 #periods li{position:relative;padding:8px 0 10px 16px}
+#periods li:not(.built){padding:5px 0 5px 16px}
 #periods li:before{content:'';position:absolute;left:-6px;top:13px;width:10px;height:10px;border-radius:50%;background:#3a3329;border:1px solid rgba(210,198,176,.35)}
 #periods li.built:before{background:#a8936c}
 #periods .pd{font-size:.68rem;opacity:.6}
 #periods .pn{font-size:.86rem;color:#ddd0b6}
-#periods .rm{font-size:.74rem;opacity:.75;margin-top:3px;line-height:1.4}
-#periods button{margin-top:7px;font:inherit;font-size:.8rem;padding:9px 16px;min-height:42px;border-radius:10px;border:1px solid rgba(210,198,176,.35);background:#2c261e;color:#e3d6bd}
+#periods .rm{font-size:.74rem;opacity:.85;margin-top:6px;line-height:1.35;display:flex;align-items:center;gap:10px}
+#periods .rm .tx{flex:1}
+#periods button{margin:0;font:inherit;font-size:.78rem;padding:7px 13px;min-height:36px;border-radius:10px;border:1px solid rgba(210,198,176,.35);background:#2c261e;color:#e3d6bd;flex-shrink:0}
 #periods .closed{font-size:.7rem;opacity:.5;margin-top:4px}
 .credits{margin-top:10px;font-size:.7rem;opacity:.85;border-top:1px solid rgba(210,198,176,.15);padding-top:8px}
 .credits summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:#cbbd9f}

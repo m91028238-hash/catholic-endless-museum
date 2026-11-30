@@ -11,7 +11,11 @@ export function scanRoom(cfg){
     const tint = new THREE.Color(cfg.tint || 0xf2ece2);
     gl.scene.traverse(m => { if (m.isMesh) {
       const map = m.material.map; if (map) { map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); }
-      m.material = new THREE.MeshBasicMaterial({ map, color: tint, side: THREE.DoubleSide, fog: true });
+      const hasVC = !!(m.geometry && m.geometry.getAttribute('color'));
+      m.material = new THREE.MeshBasicMaterial({
+        map, color: (hasVC && !map) ? 0xffffff : tint,
+        vertexColors: hasVC, side: THREE.DoubleSide, fog: true
+      });
     }});
     scene.add(gl.scene);
     const bg = new THREE.Color(cfg.dark || 0x0c0a08);
@@ -26,6 +30,7 @@ export function scanRoom(cfg){
       spawn: cfg.spawn, doors: cfg.doors, spots: cfg.spots || [], defaultNote: cfg.note || '', plaque: cfg.plaque,
       walk(x, z){ const f = cell(x, z); if (f === null) return false; if (Math.abs(f - curF) > 0.42) return false; curF = f; return true; },
       floorAt(x, z){ const f = cell(x, z); return f === null ? curF : f; },
+      snap(x, z){ const f = cell(x, z); if (f !== null) curF = f; return curF; },
       reset(){ curF = cell(cfg.spawn.x, cfg.spawn.z) ?? 0; }
     };
     // door label heights follow the floor
