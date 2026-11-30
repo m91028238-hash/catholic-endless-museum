@@ -1,5 +1,24 @@
 # Credits
 
-No third-party images are shipped yet.
+## 3D survey scans (Catacombs of San Gennaro, Naples)
+
+All three are real laser + photogrammetry surveys by Global Digital Heritage (GDH), with the Zamani Project,
+Università degli Studi di Napoli "L'Orientale" and the Administration of the Catacombe di Napoli.
+Descriptions by Senior Professor Dr Dieter Korol (Westfälische Wilhelms-Universität Münster).
+Licence: Creative Commons Attribution-NonCommercial 4.0 (CC BY-NC 4.0). This museum is free and non-commercial.
+Changes made here: mesh simplified, textures re-encoded as WebP, meshopt compression; shown unlit, exactly as captured.
+Nothing has been added to or removed from the scans.
+
+- "Early Paleo-Christian Frescoes, Catacombs-Napoli" (upper vestibule, 3rd century) by Global Digital Heritage, CC BY-NC 4.0
+  https://sketchfab.com/3d-models/fbd5cf4e5572431abfca4f68133ed4eb (8,543 photos and 82 FARO laser scans)
+- "Tomb of San Gennaro and Mosaics" (Crypt of the Bishops, 5th–6th-century mosaics) by Global Digital Heritage, CC BY-NC 4.0
+  https://sketchfab.com/3d-models/8ed34da0eaf6434c913b3dd417652efd (1,735 photos and 10 laser scans)
+- "Chapel of Lower Level of San Gennaro Catacombs" (chapel of St Agrippinus, 8th century) by Global Digital Heritage, CC BY-NC 4.0
+  https://sketchfab.com/3d-models/e8f0c8e7b3bd4889b51cbfba2fe16d51
+
+Files obtained from the open Objaverse 1.0 dataset (Allen Institute for AI), which redistributes Sketchfab models
+that their authors made downloadable, under each model's own licence: https://huggingface.co/datasets/allenai/objaverse
+
+## Software
 
 - three.js r170, MIT licence (vendor/THREE-LICENSE.txt)

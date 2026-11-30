@@ -42,3 +42,37 @@ Nothing built or shipped. What was tried:
 2. Dura-Europos baptistery as reassembled at Yale. New CC0 Yale archive photos found: z107, dura-ds42/44 (colour, NW corner), y557f/h/i, y766 (black-and-white: south wall niche and doors, north wall, east wall), y51 (an earlier mock-up with painted copies). Fragment sizes from Wikidata/Yale: Good Shepherd 130.8 x 153.7 cm; Paralytic 145 x 88; Walking on Water 139 x 100; Woman at the Well 99 x 61; David and Goliath 78.7 x 174 and 39.4 x 50.8; Procession pieces 87.6 x 41.3, 111.8 x 106.7, 95 x 140, 29 x 36. Blocker: that installation no longer exists (the paintings were re-conserved in 2010 and redisplayed); feature matching shows the present fragment photos do not match their old installed appearance, and the south and east walls exist only in black-and-white photos. Building it would mean inventing either colour or placement.
 
 Root cause (third pass): exact 3D of an early-Church site needs either (a) dense photogrammetry from many photos, which needs a GPU pipeline the box does not have, or (b) published measured elevations (e.g. Kraeling, Final Report VIII.2, 1967 plates), which are not openly licensed.
+
+# Pass 4 (30 Nov 2026): existing real 3D scans (shipped)
+
+Method that worked: the Objaverse 1.0 metadata (allenai/objaverse on Hugging Face: 160 metadata files, about 800,000
+Sketchfab models that authors made downloadable, each with its licence) was searched offline for early-Church places.
+Matching GLB files are downloaded from the same dataset with no account or token. Sketchfab's own download API needs
+a token and none was used. Open Heritage 3D (CyArk) has relevant LiDAR (Ananias Chapel, Damascus, CC BY-NC-SA; Santa Maria
+Antiqua, Rome, CC BY-NC-SA; Church of the Nativity, coming soon), but its downloads need an emailed form, which was not submitted.
+
+Searched and not found as an open, downloadable scan: Grotto/Church of St Peter (Antakya), Mamertine prison, the Cenacle,
+Capernaum, Dura-Europos baptistery, Iznik (Nicaea) gates, walls or Hagia Sophia, Priscilla, Callixtus and Domitilla catacombs,
+Santa Pudenziana, Santa Sabina, Santa Costanza. So the Apostles, St Ignatius and Nicaea still have no stop of their own.
+
+Shipped (all Catacombs of San Gennaro, Naples; GDH scans, CC BY-NC 4.0):
+1. Upper vestibule (2nd–3rd century), the early Church. Compared with Commons "CATACOMBE DI S. GENNARO VESIBOLO SUPERIORE.jpg"
+   (CC BY-SA 4.0): the same two rows of arcosolia, the pillar and arches into the front room, the painted ceiling with red framing.
+2. Crypt of the Bishops (5th–6th century), the age of the Fathers. Compared with Commons "Quodvultdeus mosaic portrait, 5th century"
+   (public domain): the same bishop holding a jewelled book in a red-edged roundel (16 SIFT/RANSAC inliers).
+3. Chapel of St Agrippinus, lower level (rooms 3rd century, joined as a chapel in the 8th), the early Middle Ages. Compared with
+   Commons "Catacombe di San Gennaro 076.jpg" (Dominik Matus, CC BY-SA 4.0): the same altar block with its small opening, the arch
+   to the left and the floor platform (43 SIFT/RANSAC inliers).
+
+Disclosures:
+- These are the rooms as they are today, with modern lighting, survey targets (small yellow stickers) and a few signs that are
+  in the scans. The museum shows them unlit, exactly as captured, and adds no geometry.
+- Where the survey stops, the scan simply ends. Those areas show as darkness, and the walkable area is kept back from them
+  (tools/walkmap.py: floor from the scan, 2.2 m headroom, scan edges at least 2 m away, area limits per room).
+- The front room of the upper vestibule is partly destroyed and was scanned without its vault, so it is not walkable.
+- Texture detail is that of the source scans (1024 px tiles), so walls look soft at very close range.
+- Mosaic identification follows the GDH/Korol description ("on the right side (below): the bishop Quodvultdeus of Carthage").
+- Dropped after QC: "Zona Greca" D2 and the lower vestibule (no Commons photo could be matched with confidence), and the
+  Baptistery of Neon, Ravenna (Jeremy.Christopher, CC BY): the dome and upper zone are good, but the lower walls at eye
+  level are melted or incomplete.
+- Licence: CC BY-NC 4.0, so the museum must stay free and non-commercial (no ads, no paid access).

@@ -1,7 +1,12 @@
 import * as THREE from 'three';
-import { PERIODS } from './periods.js?v=1';
+import { PERIODS } from './periods.js?v=2';
 const EYE=2.05, SPEED=3.1, RUN=1.0; // adult eye height; long, quick stride (m/s)
-const ROOMS={ scrovegni:()=>import('./rooms/scrovegni.js?v=1') };
+const V=2;
+const ROOMS={
+  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=2'),
+  sg_bishops:()=>import('./rooms/sg_bishops.js?v=2'),
+  sg_chapel:()=>import('./rooms/sg_chapel.js?v=2')
+};
 const $=s=>document.querySelector(s);
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 if(isTouch) document.body.classList.add('touch');
@@ -14,7 +19,7 @@ stage.appendChild(renderer.domElement);
 const camera=new THREE.PerspectiveCamera(isTouch?70:62,1,0.05,200);
 camera.rotation.order='YXZ';
 let scene=null, room=null, current=null;
-const P={x:0,z:0,yaw:0,pitch:0};
+const P={x:0,y:0,z:0,yaw:0,pitch:0};let doorLock=0,entering=false;
 window.G={P,camera,get room(){return room},get scene(){return scene},renderer,ready:false,enter,render:()=>renderer.render(scene,camera)};
 
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=(w<h)?(isTouch?72:68):62;camera.updateProjectionMatrix();}
@@ -33,9 +38,13 @@ function buildMenu(){
     const i=document.createElement('i');i.dataset.p=p.id;if(p.room)i.className='built';sp.appendChild(i);
   });
 }
-const ROOM_INFO={scrovegni:{name:'Scrovegni Chapel',place:'Padua',date:'consecrated 1305',period:'medieval'}};
+const ROOM_INFO={
+  sg_vestibule:{name:'Catacombs of San Gennaro, upper vestibule',place:'Naples',date:'2nd–3rd century',period:'early'},
+  sg_bishops:{name:'Catacombs of San Gennaro, Crypt of the Bishops',place:'Naples',date:'5th–6th century',period:'fathers'},
+  sg_chapel:{name:'Catacombs of San Gennaro, chapel of St Agrippinus',place:'Naples',date:'3rd–8th century',period:'earlymed'}
+};
 buildMenu();
-fetch('ASSETS.md?v=1').then(r=>r.text()).then(t=>{ $('#credits').innerHTML='<pre style="white-space:pre-wrap;font:inherit">'+t.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</pre>'; }).catch(()=>{});
+fetch('ASSETS.md?v='+V).then(r=>r.text()).then(t=>{ $('#credits').innerHTML='<pre style="white-space:pre-wrap;font:inherit">'+t.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</pre>'; }).catch(()=>{});
 
 function showMenu(){ $('#menu').classList.add('open'); document.body.classList.remove('playing'); $('#doorlabels').innerHTML=''; }
 $('#exit').onclick=showMenu;
@@ -48,9 +57,10 @@ async function enter(id){
     scene=new THREE.Scene(); room=await mod.build(THREE,scene,renderer,{mobile:isTouch});
     current=id;
   }
-  P.x=room.spawn.x;P.z=room.spawn.z;P.yaw=room.spawn.yaw;P.pitch=room.spawn.pitch||0;
+  if(room.reset)room.reset();
+  P.x=room.spawn.x;P.z=room.spawn.z;P.yaw=room.spawn.yaw;P.pitch=room.spawn.pitch||0;P.y=room.floorAt?room.floorAt(P.x,P.z):0;doorLock=0.8;
   const info=ROOM_INFO[id];
-  $('#when').textContent=info.date.replace('consecrated ','');
+  $('#when').textContent=info.date;
   $('#room').textContent=`${info.name}, ${info.place}`;
   document.querySelectorAll('#spine i').forEach(i=>i.classList.toggle('here',i.dataset.p===info.period));
   makeDoorLabels();
@@ -106,12 +116,14 @@ function step(dt){
   const dx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp, dz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;
   if(room){
     if(room.walk(P.x+dx,P.z+dz)){P.x+=dx;P.z+=dz}else if(room.walk(P.x+dx,P.z)){P.x+=dx}else if(room.walk(P.x,P.z+dz)){P.z+=dz}
-    for(const d of room.doors||[]){ if(Math.hypot(P.x-d.x,P.z-d.z)<d.r){ if(d.to==='menu'){showMenu();P.z-=0.6;} } }
+    doorLock=Math.max(0,doorLock-dt);
+    if(!doorLock&&!entering)for(const d of room.doors||[]){ if(Math.hypot(P.x-d.x,P.z-d.z)<d.r){ doorLock=1; if(d.to==='menu'){showMenu();P.x=room.spawn.x;P.z=room.spawn.z;} else if(ROOMS[d.to]){entering=true;enter(d.to).finally(()=>entering=false);} break; } }
     // nearest spot in view -> quiet note in the top bar
     let best=null,bd=1e9;for(const sp of room.spots||[]){const ddx=sp.x-P.x,ddz=sp.z-P.z,dist=Math.hypot(ddx,ddz);if(dist>sp.r)continue;const ang=Math.atan2(-ddx,-ddz);let da=Math.abs(((ang-P.yaw+Math.PI*3)%(Math.PI*2))-Math.PI);if(da>0.7)continue;const sc=dist+da*3;if(sc<bd){bd=sc;best=sp}}
     const t=best?best.title:(room.defaultNote||'');if(t!==noteT){noteT=t;$('#note').textContent=t;}
   }
-  camera.position.set(P.x,EYE,P.z);camera.rotation.set(P.pitch,P.yaw,0);
+  if(room&&room.floorAt){const fy=room.floorAt(P.x,P.z);P.y+= (fy-P.y)*Math.min(1,dt*8);}
+  camera.position.set(P.x,(P.y||0)+EYE,P.z);camera.rotation.set(P.pitch,P.yaw,0);
 }
 function loop(){const now=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;
   if(scene&&document.body.classList.contains('playing')){step(dt);updateLabels();renderer.render(scene,camera);} }
