@@ -149,3 +149,42 @@ tint on textures was removed, and the 1st-century meshes were re-exported with
 gentler simplification. Source textures for these four scans are 1024×1024 in
 the original files; they cannot be sharpened beyond that without a higher-resolution
 survey.
+
+## v6 — catacomb door markers on real stone, no black fill
+
+Michael's screenshot of a flat black rectangle was the San Gennaro upper vestibule
+arch toward the 3rd century. That opening is the end of the survey (missing
+geometry), not a portal mesh. A grey or cubemap fill still read as a painted
+wall, so v6 adds no fill. The door trigger stays on the walkable floor at the
+real opening; the sign is on a real wall beside it:
+
+- Vestibule, "On to: the 3rd century": pillar at the left jamb (lx −0.95, lz 6.15).
+- Vestibule, "Back: the Via Appia": stone at the right of the other survey-end
+  arch (lx 1.15, lz 2.7). That opening had the same hole-as-slab problem.
+- Chapel of St Agrippinus: both signs were already on real stone (stairs / wall).
+- Crypt of the Bishops, "Back: chapel of St Agrippinus": moved off the dark
+  opening onto the left jamb (lx 0.35, lz −0.35).
+
+The holes themselves remain, because the scan stops there. They are unfilled.
+
+## v6 — higher-resolution 1st-century search (not yet a replacement)
+
+All four shipped 1st-century surveys are 1024×1024 JPEG (Laterizio is vertex
+colour only). A second Peirene (soldtunic4, Objaverse d6a32828, 1.87M faces)
+was inspected on disk: also a single 1024×1024 JPEG, so it was not swapped in.
+
+Searched this pass: Sketchfab Data API (downloadable CC, textureCount / face
+count), Objaverse 1.0, Open Heritage 3D / CyArk, Smithsonian 3D, Zenodo,
+Europeana, Scan the World / MyMiniFactory, ASCSA Digital Corinth, Google
+Arts & Culture. No higher-resolution, freely downloadable, walkable scan of
+the same four places was found. The CyArk / Open Heritage Ancient Corinth
+dataset (DOI 10.26301/h3r7-t916, CC BY-NC-SA) is a 17.24 GB terrestrial
+LiDAR E57 of Peirene and the Temple of Apollo, which would be the real
+quality upgrade; download is by email form only and was not submitted.
+
+Other 1st-century candidates found but not shipped: Paul's Bema and the
+Areopagus (Crazymaverickdc, CC BY-NC-SA, Sketchfab, not in Objaverse, so no
+tokenless download; texture size unknown); Western Wall / Kotel scans (CC BY
+/ CC BY-NC, not in Objaverse). Capernaum / Jerusalem hits were reconstructions
+or artefacts, not site surveys. Cenchreae atlas meshes are ~4,000 faces, too
+coarse. 1st century remains 4 of 10. 2nd century was not newly filled.

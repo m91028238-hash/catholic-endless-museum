@@ -1,5 +1,5 @@
-import { scanRoom } from './scan.js?v=5';
-const { build } = scanRoom({ dark:0xc5ced6, file:'laterizio', v:5,
+import { scanRoom } from './scan.js?v=6';
+const { build } = scanRoom({ dark:0xc5ced6, file:'laterizio', v:6,
   spawn:{ x:0.48, z:1.48, yaw:1.878, pitch:0 },
   doors:[
     { x:-5.24, z:3.29, r:1.6, lx:-5.24, lz:3.29, label:"On to: the 2nd–3rd century", sub:"Catacombs of San Gennaro", to:"sg_vestibule" },{ x:2.77, z:0.75, r:1.3, lx:2.77, lz:0.75, label:"Back: the North Market", to:"cor_northmkt" }

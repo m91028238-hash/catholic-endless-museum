@@ -1,8 +1,8 @@
-import { scanRoom } from './scan.js?v=5';
-const { build } = scanRoom({ dark:0x161310, file:'8ed34d', v:5,
+import { scanRoom } from './scan.js?v=6';
+const { build } = scanRoom({ dark:0x161310, file:'8ed34d', v:6,
   // you come in at the east end, by the dark opening, facing into the crypt
   spawn:{ x:0.1, z:-0.35, yaw:Math.PI/2, pitch:0.05 },
-  doors:[ { x:1.11, z:0.04, r:0.8, lx:1.4, lz:0.0, label:'Back: chapel of St Agrippinus', sub:'3rd century', to:'sg_chapel' } ],
+  doors:[ { x:0.85, z:-0.15, r:0.8, lx:0.35, lz:-0.35, h:1.85, label:'Back: chapel of St Agrippinus', sub:'3rd century', to:'sg_chapel' } ],
   spots:[ { x:-1.4, z:-1.3, r:4, title:'Mosaic portrait of Quodvultdeus, Bishop of Carthage, 5th century' } ],
   note:'Crypt of the Bishops and the so-called tomb of San Gennaro (survey scan)',
   plaque:{ title:'Crypt of the Bishops, Catacombs of San Gennaro, Naples',

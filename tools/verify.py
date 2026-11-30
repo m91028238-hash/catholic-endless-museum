@@ -42,7 +42,7 @@ with sync_playwright() as pw:
   for name,vp,touch in [('phone',{'width':412,'height':915},True),('desktop',{'width':1280,'height':800},False)]:
     ctx=b.new_context(viewport=vp,has_touch=touch,is_mobile=touch,device_scale_factor=1)
     p=ctx.new_page(); p.on('console',lambda m: m.type=='error' and errs.append(name+': '+m.text)); p.on('pageerror',lambda e: errs.append(name+' PAGEERR '+str(e)))
-    p.goto(B+'?v=5'); p.wait_for_timeout(1500)
+    p.goto(B+'?v=6'); p.wait_for_timeout(1500)
     r={'enterButtons':p.evaluate("document.querySelectorAll('#periods button').length")}
     p.locator('#periods button').first.click()
     p.wait_for_function('window.G&&G.ready===true&&!document.querySelector("#menu").classList.contains("open")',timeout=180000); p.wait_for_timeout(800)
@@ -121,7 +121,7 @@ with sync_playwright() as pw:
       chain.append({'from':before,'door':door,'to':ok,'fade_s':fd,'fadePeak':round(tr['peak'],2),'loadingScreenShown':tr['load'],'arrival':arr})
     r['doorChain']=chain
     R[name]=r; ctx.close()
-  ctx=b.new_context(viewport={'width':915,'height':412},has_touch=True,is_mobile=True); p=ctx.new_page(); p.goto(B+'?dev=1&room=sg_vestibule&v=5'); p.wait_for_function('window.G&&G.ready===true',timeout=180000)
+  ctx=b.new_context(viewport={'width':915,'height':412},has_touch=True,is_mobile=True); p=ctx.new_page(); p.goto(B+'?dev=1&room=sg_vestibule&v=6'); p.wait_for_function('window.G&&G.ready===true',timeout=180000)
   bb=p.locator('#plaque').bounding_box(); jb=p.locator('#joy').bounding_box()
   R['landscape']={'canvas':p.evaluate("[document.querySelector('canvas').clientWidth,document.querySelector('canvas').clientHeight]"),'plaque':[round(bb['x']),round(bb['y']),round(bb['width']),round(bb['height'])],'joy':[round(jb['x']),round(jb['y']),round(jb['width'])]}; ctx.close()
 print(json.dumps(R,indent=1,ensure_ascii=False)); print('ERRS',errs)

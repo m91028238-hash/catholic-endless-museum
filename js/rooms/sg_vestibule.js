@@ -1,10 +1,10 @@
-import { scanRoom } from './scan.js?v=5';
-const { build } = scanRoom({ dark:0x161310, file:'fbd5cf', v:5,
+import { scanRoom } from './scan.js?v=6';
+const { build } = scanRoom({ dark:0x161310, file:'fbd5cf', v:6,
   spawn:{ x:-0.5, z:4.2, yaw:Math.PI/2 },
   doors:[
     // the dark arch at the end of the scanned chamber (the survey stops there)
-    { x:0.01, z:6.4, r:0.8, lx:0.01, lz:6.9, label:'On to: the 3rd century', sub:'Chapel of St Agrippinus', to:'sg_chapel' },
-    { x:0.41, z:2.2, r:0.8, lx:0.41, lz:2.2, label:'Back: the Via Appia', sub:'1st century', to:'va_laterizio' }
+    { x:0.01, z:6.15, r:0.9, lx:-0.95, lz:6.15, h:1.85, label:'On to: the 3rd century', sub:'Chapel of St Agrippinus', to:'sg_chapel' },
+    { x:0.41, z:2.55, r:0.9, lx:1.15, lz:2.7, h:1.85, label:'Back: the Via Appia', sub:'1st century', to:'va_laterizio' }
   ],
   spots:[ { x:0, z:5, r:7, title:'Painted ceiling and arcosolia (arched tombs), 2nd–3rd century' } ],
   note:'Upper vestibule, Catacombs of San Gennaro (survey scan)',

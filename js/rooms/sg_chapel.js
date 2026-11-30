@@ -1,5 +1,5 @@
-import { scanRoom } from './scan.js?v=5';
-const { build } = scanRoom({ dark:0x161310, file:'e8f0c8', v:5,
+import { scanRoom } from './scan.js?v=6';
+const { build } = scanRoom({ dark:0x161310, file:'e8f0c8', v:6,
   spawn:{ x:-1.97, z:1.5, yaw:-Math.PI/2 },
   // the stairs down at the side of the nave (the survey stops there)
   doors:[
