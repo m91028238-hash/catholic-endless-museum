@@ -11,10 +11,13 @@ body.playing #top{display:block}
 #spine i.built{background:rgba(210,198,176,.38)}
 #spine i.here{background:#b9a27a}
 #note{margin-top:3px;opacity:.82;font-size:.7rem;min-height:1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fs,#exit{position:fixed;z-index:6;top:calc(6px + env(safe-area-inset-top));width:40px;height:40px;border-radius:10px;border:1px solid rgba(210,198,176,.22);background:rgba(29,25,20,.45);color:#cfc2aa;font-size:1rem;display:none}
+#fs,#exit,#zin,#zout{position:fixed;z-index:6;top:calc(6px + env(safe-area-inset-top));width:40px;height:40px;border-radius:10px;border:1px solid rgba(210,198,176,.22);background:rgba(29,25,20,.45);color:#cfc2aa;font-size:1rem;display:none}
 #fs{right:calc(8px + env(safe-area-inset-right))}
 #exit{right:calc(54px + env(safe-area-inset-right))}
-body.playing #fs,body.playing #exit{display:block}
+#zin,#zout{right:calc(8px + env(safe-area-inset-right));font-size:1.2rem;line-height:1}
+#zin{top:calc(52px + env(safe-area-inset-top))}
+#zout{top:calc(98px + env(safe-area-inset-top))}
+body.playing #fs,body.playing #exit,body.playing #zin,body.playing #zout{display:block}
 #top{padding-right:104px}
 #joy{position:fixed;z-index:5;left:calc(22px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;background:rgba(210,198,176,.08);border:1px solid rgba(210,198,176,.2);display:none}
 body.playing.touch #joy{display:block}
@@ -41,3 +44,16 @@ body.playing.touch #joy{display:block}
 .credits li{margin:4px 0 4px 16px;line-height:1.4}.credits a{color:#d8c8a6}
 #loading{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:#1d1914;font-size:.8rem;opacity:.85}
 #loading.on{display:flex}
+.dl{font-size:.64rem;background:rgba(29,25,20,.34);border-color:rgba(210,198,176,.14);color:#dcd0b8;padding:2px 7px}
+.dl small{font-size:.58rem}
+#fade{position:fixed;inset:0;z-index:12;background:#0c0a08;opacity:0;pointer-events:none}
+#plaque{position:fixed;z-index:6;right:calc(10px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));max-width:min(320px,calc(100vw - 170px));background:rgba(29,25,20,.5);border:1px solid rgba(210,198,176,.16);border-radius:10px;padding:6px 10px;font-size:.66rem;line-height:1.45;color:#d6cab3;display:none;cursor:pointer}
+body.playing #plaque{display:block}
+#plaque .pt{opacity:.85}
+#plaque .pm{display:block;font-size:.6rem;opacity:.6}
+#plaque .pb{display:none;max-height:42vh;overflow-y:auto;margin-top:5px;touch-action:pan-y}
+#plaque.open .pb{display:block}
+#plaque.open .pm{display:none}
+#plaque p{margin:0 0 6px}
+#plaque .src{opacity:.6;font-size:.6rem}
+body:not(.touch) #plaque{max-width:340px}

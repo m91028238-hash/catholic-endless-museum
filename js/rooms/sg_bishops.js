@@ -1,7 +1,14 @@
-import { scanRoom } from './scan.js?v=2';
-const { build } = scanRoom({ file:'8ed34d', v:2,
-  spawn:{ x:-1.4, z:-0.3, yaw:0, pitch:0.12 },
-  doors:[ { x:1.11, z:0.04, r:0.8, lx:1.11, lz:0.04, label:'On to: chapel of St Agrippinus', sub:'3rd–8th century', to:'sg_chapel' } ],
+import { scanRoom } from './scan.js?v=3';
+const { build } = scanRoom({ file:'8ed34d', v:3,
+  // you come in at the east end, by the dark opening, facing into the crypt
+  spawn:{ x:0.1, z:-0.35, yaw:Math.PI/2, pitch:0.05 },
+  doors:[ { x:1.11, z:0.04, r:0.8, lx:1.4, lz:0.0, label:'On to: chapel of St Agrippinus', sub:'3rd–8th century', to:'sg_chapel' } ],
   spots:[ { x:-1.4, z:-1.3, r:4, title:'Mosaic portrait of Quodvultdeus, Bishop of Carthage, 5th century' } ],
-  note:'Crypt of the Bishops and the so-called tomb of San Gennaro (survey scan)' });
+  note:'Crypt of the Bishops and the so-called tomb of San Gennaro (survey scan)',
+  plaque:{ title:'Crypt of the Bishops, Catacombs of San Gennaro, Naples',
+    text:[
+      'A burial crypt on the upper level of the catacomb. Four tombs keep their mosaic portraits of bishops. Three are 5th century, among them John I of Naples on the back wall, the bishop who brought the relics of St Januarius (San Gennaro) to the catacomb, and, on the right side below, Quodvultdeus, Bishop of Carthage. Quodvultdeus was driven out of Africa by the Vandal king Geiseric and died in exile in Naples. The fourth mosaic, above, is 6th century.',
+      'The four painted saints on the front of the crypt, Januarius among them, are medieval. Most of the painted marble imitation and the other paintings are lost.',
+      'The survey also takes in what is traditionally called the tomb of San Gennaro, on the lower level. The name comes from tradition. St Januarius, Bishop of Benevento, was martyred about 305 under Diocletian.' ],
+    source:'Source: Global Digital Heritage survey, descriptions by Prof. Dieter Korol (University of Münster).' } });
 export { build };

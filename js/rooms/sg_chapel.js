@@ -1,7 +1,14 @@
-import { scanRoom } from './scan.js?v=2';
-const { build } = scanRoom({ file:'e8f0c8', v:2,
+import { scanRoom } from './scan.js?v=3';
+const { build } = scanRoom({ file:'e8f0c8', v:3,
   spawn:{ x:-1.97, z:1.5, yaw:-Math.PI/2 },
-  doors:[ { x:12.4, z:2.8, r:0.8, lx:12.4, lz:2.8, label:'Back to the timeline', to:'menu' } ],
+  // the stairs down at the side of the nave (the survey stops there)
+  doors:[ { x:-0.85, z:5.05, r:0.6, lx:-0.85, lz:5.6, label:'Back to the timeline', to:'menu' } ],
   spots:[ { x:10.0, z:1.5, r:6, title:'Chancel with altar and bishop’s chair, 8th century' } ],
-  note:'Chapel of St Agrippinus, lower level: three burial chambers joined in the 8th century (survey scan)' });
+  note:'Chapel of St Agrippinus, lower level: three burial chambers joined in the 8th century (survey scan)',
+  plaque:{ title:'Chapel of St Agrippinus, Catacombs of San Gennaro, Naples',
+    text:[
+      'In the 8th century three separate burial chambers on the lower level were joined to make the chapel of Sant’Agrippino. Two of the chambers seem to be 3rd century. A child’s burial niche with mosaic is 5th century.',
+      'The vaults of three former arched tomb niches became the arches of a triple arcade that divides the nave from the chancel. The chancel has the altar, two arcosolia and a bishop’s chair.',
+      'The nave has early medieval paintings of male saints. An inscription on one fresco identifies a miracle of Agrippinus, who seems to be healing a man named Mauro. The miracle is told in a 10th-century text. Agrippinus, an early bishop of Naples, is the city’s second patron saint after Januarius.' ],
+    source:'Source: Global Digital Heritage survey, descriptions by Prof. Dieter Korol (University of Münster).' } });
 export { build };

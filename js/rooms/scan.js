@@ -23,7 +23,7 @@ export function scanRoom(cfg){
       if (i < 0 || j < 0 || i >= wm.w || j >= wm.h) return null; const v = F[j * wm.w + i]; return v === -32768 ? null : v / 100; };
     let curF = cell(cfg.spawn.x, cfg.spawn.z) ?? 0;
     const room = {
-      spawn: cfg.spawn, doors: cfg.doors, spots: cfg.spots || [], defaultNote: cfg.note || '',
+      spawn: cfg.spawn, doors: cfg.doors, spots: cfg.spots || [], defaultNote: cfg.note || '', plaque: cfg.plaque,
       walk(x, z){ const f = cell(x, z); if (f === null) return false; if (Math.abs(f - curF) > 0.42) return false; curF = f; return true; },
       floorAt(x, z){ const f = cell(x, z); return f === null ? curF : f; },
       reset(){ curF = cell(cfg.spawn.x, cfg.spawn.z) ?? 0; }

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#1d1914">
 <title>Catholic Endless Museum</title>
-<link rel="stylesheet" href="css/style.css?v=2">
-<script type="importmap">{"imports":{"three":"./vendor/three.bundle.min.js?v=2"}}</script>
+<link rel="stylesheet" href="css/style.css?v=3">
+<script type="importmap">{"imports":{"three":"./vendor/three.bundle.min.js?v=3"}}</script>
 </head>
 <body>
 <div id="stage"></div>
@@ -16,19 +16,23 @@
   <div id="note"></div>
 </div>
 <button id="fs" aria-label="Full screen" title="Full screen">⤢</button>
+<button id="zin" aria-label="Zoom in" title="Zoom in">+</button>
+<button id="zout" aria-label="Zoom out" title="Zoom out">−</button>
 <button id="exit" aria-label="Timeline" title="Timeline">☰</button>
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
 <div id="doorlabels"></div>
+<div id="plaque" role="button" tabindex="0"></div>
+<div id="fade"></div>
 <div id="menu" class="open">
   <div class="mwrap">
     <h1>Catholic Endless Museum</h1>
     <p class="sub">Walk through real Catholic interiors in time order, from the early Church to modern times. Every room is a real place, rebuilt from its plans and photographs.</p>
     <ol id="periods"></ol>
-    <p class="sub small">Rooms marked “not yet rebuilt” are on the path but closed until they can be reconstructed exactly. Move with the thumb stick (or W A S D) and drag to look.</p>
+    <p class="sub small">Rooms marked “not yet rebuilt” are on the path but closed until they can be reconstructed exactly. Move with the thumb stick (or W A S D) and drag on the right to look. Pinch, scroll, or use +/− to zoom.</p>
     <details class="credits"><summary>Credits and sources</summary><div id="credits"></div></details>
   </div>
 </div>
 <div id="loading">Loading…</div>
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>

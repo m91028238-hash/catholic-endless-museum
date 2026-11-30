@@ -1,54 +1,107 @@
-import json,sys,math
+import json,sys,math,io
 from playwright.sync_api import sync_playwright
-B='http://localhost:8977/'; R={}; errs=[]
+from PIL import Image
+B=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8977/'; R={}; errs=[]
 CHAIN=[('sg_vestibule','Crypt of the Bishops'),('sg_bishops','St Agrippinus'),('sg_chapel','timeline')]
-def walk_into(p,touch,door):
-    # stand 1.6 m in front of the door, face it, then walk forward (keyboard or joystick) until something happens
+def ev(p,t,pid,x,y,target='canvas'):
+    sel='#stage canvas' if target=='canvas' else target
+    p.evaluate(f"""(()=>{{const c={'window' if t in ('pointerup','pointermove') else f"document.querySelector('{sel}')"};c.dispatchEvent(new PointerEvent('{t}',{{pointerId:{pid},pointerType:'touch',clientX:{x},clientY:{y},bubbles:true}}))}})()""")
+def pos(p): return p.evaluate('[G.P.x,G.P.z,G.P.yaw,G.P.pitch]')
+def dark(png):
+    im=Image.open(io.BytesIO(png)).convert('RGB'); w,h=im.size; im=im.crop((0,int(h*.08),w,h)).resize((200,200)); px=list(im.getdata())
+    return round(sum(1 for r,g,b in px if r<24 and g<22 and b<20)/len(px),3)
+def stick(p):
+    jb=p.locator('#joy').bounding_box(); return jb['x']+jb['width']/2,jb['y']+jb['height']/2
+def watch(p):  # records whether the loading screen showed and the fade's peak during the next transition
+    p.evaluate("""window._tr={load:false,peak:0,t0:0,t1:0};const L=document.querySelector('#loading'),F=document.querySelector('#fade');
+      clearInterval(window._ti);window._ti=setInterval(()=>{const o=+getComputedStyle(F).opacity;if(o>0.02&&!_tr.t0)_tr.t0=performance.now();if(_tr.t0&&o<0.02&&!_tr.t1&&_tr.peak>0.9)_tr.t1=performance.now();_tr.peak=Math.max(_tr.peak,o);if(L.classList.contains('on'))_tr.load=true;},16)""")
+def stand(p,door):
     p.evaluate(f"""(()=>{{const d=G.room.doors.find(d=>d.label.includes('{door}'));const sx=G.room.spawn.x,sz=G.room.spawn.z;
-      const L=Math.hypot(d.x-sx,d.z-sz),ux=(d.x-sx)/L,uz=(d.z-sz)/L;let k=Math.min(1.6,L-0.9);
-      G.P.x=d.x-ux*k;G.P.z=d.z-uz*k;G.P.y=G.room.floorAt(G.P.x,G.P.z);G.P.yaw=Math.atan2(-ux,-uz);window._door=d}})()""")
-    if touch:
-        jb=p.locator('#joy').bounding_box(); cx,cy=jb['x']+jb['width']/2,jb['y']+jb['height']/2
-        p.evaluate(f"""(()=>{{const c=document.querySelector('#stage canvas');const ev=(t,x,y)=>c.dispatchEvent(new PointerEvent(t,{{pointerId:9,pointerType:'touch',clientX:x,clientY:y,bubbles:true}}));ev('pointerdown',{cx},{cy});ev('pointermove',{cx},{cy-45});}})()""")
-        p.wait_for_timeout(2500); p.evaluate("window.dispatchEvent(new PointerEvent('pointerup',{pointerId:9,pointerType:'touch'}))")
-    else:
-        p.keyboard.down('KeyW'); p.wait_for_timeout(2500); p.keyboard.up('KeyW')
+      const L=Math.hypot(d.x-sx,d.z-sz),ux=(d.x-sx)/L,uz=(d.z-sz)/L;let k=Math.min(1.6,L-0.2);
+      G.P.x=d.x-ux*k;G.P.z=d.z-uz*k;G.P.y=G.room.floorAt(G.P.x,G.P.z);G.P.yaw=Math.atan2(-ux,-uz);G.P.pitch=0}})()""")
 with sync_playwright() as pw:
   b=pw.chromium.launch(args=['--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
   for name,vp,touch in [('phone',{'width':412,'height':915},True),('desktop',{'width':1280,'height':800},False)]:
     ctx=b.new_context(viewport=vp,has_touch=touch,is_mobile=touch,device_scale_factor=1)
     p=ctx.new_page(); p.on('console',lambda m: m.type=='error' and errs.append(name+': '+m.text)); p.on('pageerror',lambda e: errs.append(name+' PAGEERR '+str(e)))
-    p.goto(B); p.wait_for_timeout(1500); p.screenshot(path=f'qc/menu-{name}.png')
-    r={'periods':p.evaluate("[...document.querySelectorAll('#periods li')].map(l=>l.innerText.replace(/\\s+/g,' '))"),
-       'enterButtons':p.evaluate("document.querySelectorAll('#periods button').length")}
-    # real flow: press Enter on the early Church
+    p.goto(B+'?v=3'); p.wait_for_timeout(1500)
+    r={'enterButtons':p.evaluate("document.querySelectorAll('#periods button').length")}
     p.locator('#periods li').first.locator('button').click()
     p.wait_for_function('window.G&&G.ready===true&&!document.querySelector("#menu").classList.contains("open")',timeout=180000); p.wait_for_timeout(800)
     r['entered']=p.evaluate("document.querySelector('#room').textContent")
-    x0,z0=p.evaluate('[G.P.x,G.P.z]')
+    W,H=vp['width'],vp['height']
     if touch:
-      jb=p.locator('#joy').bounding_box(); cx,cy=jb['x']+jb['width']/2,jb['y']+jb['height']/2
-      p.evaluate(f"""(()=>{{const c=document.querySelector('#stage canvas');const ev=(t,x,y)=>c.dispatchEvent(new PointerEvent(t,{{pointerId:7,pointerType:'touch',clientX:x,clientY:y,bubbles:true}}));ev('pointerdown',{cx},{cy});ev('pointermove',{cx},{cy-45});}})()""")
-      p.wait_for_timeout(700); p.evaluate("window.dispatchEvent(new PointerEvent('pointerup',{pointerId:7,pointerType:'touch'}))")
+      cx,cy=stick(p); mt={}
+      a=pos(p); ev(p,'pointerdown',21,W*.75,H*.5); ev(p,'pointermove',21,W*.75-120,H*.5-40); p.wait_for_timeout(700); ev(p,'pointerup',21,0,0); c=pos(p)
+      mt['rightDragAlone']={'moved_m':round(math.hypot(c[0]-a[0],c[1]-a[1]),3),'yawChange':round(c[2]-a[2],3)}
+      a=pos(p); 
+      for i in range(3): ev(p,'pointerdown',22+i,W*.7,H*.7); p.wait_for_timeout(150); ev(p,'pointerup',22+i,W*.7,H*.7)
+      p.wait_for_timeout(500); c=pos(p); mt['rightTapsX3_moved_m']=round(math.hypot(c[0]-a[0],c[1]-a[1]),3)
+      a=pos(p); ev(p,'pointerdown',26,W*.42,H*.62); ev(p,'pointermove',26,W*.42,H*.62-60); p.wait_for_timeout(700); ev(p,'pointerup',26,0,0); c=pos(p)
+      mt['dragNearCentreOffStick_moved_m']=round(math.hypot(c[0]-a[0],c[1]-a[1]),3)
+      p.evaluate("G.P.x=G.room.spawn.x;G.P.z=G.room.spawn.z;G.P.yaw=G.room.spawn.yaw")
+      a=pos(p); ev(p,'pointerdown',31,cx,cy); ev(p,'pointermove',31,cx,cy-45); ev(p,'pointerdown',32,W*.78,H*.45); ev(p,'pointermove',32,W*.78-60,H*.45)
+      p.wait_for_timeout(500); c=pos(p); ev(p,'pointerup',32,0,0); p.wait_for_timeout(400); d=pos(p); ev(p,'pointerup',31,0,0); p.wait_for_timeout(300); e=pos(p)
+      mt['stickPlusLook']={'moved_m':round(math.hypot(c[0]-a[0],c[1]-a[1]),3),'yawChange':round(c[2]-a[2],3),
+         'stickKeepsWalkingAfterLookLifts_m':round(math.hypot(d[0]-c[0],d[1]-c[1]),3),'afterRelease_m':round(math.hypot(e[0]-d[0],e[1]-d[1]),3)}
+      # pinch: two fingers on the view, spread apart — FOV must change, player must not move
+      p.evaluate("G.P.x=G.room.spawn.x;G.P.z=G.room.spawn.z;G.P.yaw=G.room.spawn.yaw")
+      a=pos(p); fov0=p.evaluate('G.camera.fov')
+      ev(p,'pointerdown',41,W*.55,H*.42); ev(p,'pointerdown',42,W*.72,H*.42)
+      ev(p,'pointermove',41,W*.40,H*.30); ev(p,'pointermove',42,W*.88,H*.54)
+      p.wait_for_timeout(400); c=pos(p); fov1=p.evaluate('G.camera.fov')
+      ev(p,'pointerup',41,0,0); ev(p,'pointerup',42,0,0)
+      mt['pinch']={'moved_m':round(math.hypot(c[0]-a[0],c[1]-a[1]),3),'yawChange':round(c[2]-a[2],3),'fovBefore':round(fov0,2),'fovAfter':round(fov1,2)}
+      # + / − buttons change FOV only (reset off the pinch clamp first)
+      p.evaluate('G.setFov(60,true)'); p.wait_for_timeout(50)
+      fovA=p.evaluate('G.camera.fov'); a=pos(p)
+      p.locator('#zin').click(); p.wait_for_timeout(450); fovB=p.evaluate('G.camera.fov'); bp=pos(p)
+      p.locator('#zout').click(); p.wait_for_timeout(450); fovC=p.evaluate('G.camera.fov')
+      r['zoomButtons']={'plusDelta':round(fovB-fovA,2),'minusDelta':round(fovC-fovB,2),'moved_m':round(math.hypot(bp[0]-a[0],bp[1]-a[1]),3),
+        'plusVisible':p.locator('#zin').is_visible(),'minusVisible':p.locator('#zout').is_visible()}
+      r['multitouch']=mt
+      p.evaluate("G.P.x=G.room.spawn.x;G.P.z=G.room.spawn.z;G.P.yaw=G.room.spawn.yaw")
     else:
-      p.keyboard.down('KeyW'); p.wait_for_timeout(700); p.keyboard.up('KeyW')
-    x1,z1=p.evaluate('[G.P.x,G.P.z]'); r['moved_m_0.7s']=round(math.hypot(x1-x0,z1-z0),2)
+      a=pos(p); p.keyboard.down('KeyW'); p.wait_for_timeout(700); p.keyboard.up('KeyW'); c=pos(p); r['W_moved_m']=round(math.hypot(c[0]-a[0],c[1]-a[1]),2)
+      a=pos(p); p.mouse.move(W/2,H/2); p.mouse.down(); p.mouse.move(W/2-150,H/2,steps=5); p.mouse.up(); c=pos(p); r['mouseLook']={'moved_m':round(math.hypot(c[0]-a[0],c[1]-a[1]),3),'yawChange':round(c[2]-a[2],3)}
+      fov0=p.evaluate('G.camera.fov'); a=pos(p)
+      p.mouse.move(W/2,H/2); p.mouse.wheel(0,-180); p.wait_for_timeout(450); fov1=p.evaluate('G.camera.fov'); wp=pos(p)
+      p.mouse.wheel(0,180); p.wait_for_timeout(450); fov2=p.evaluate('G.camera.fov')
+      r['wheelZoom']={'fovBefore':round(fov0,2),'fovAfterUp':round(fov1,2),'fovAfterDown':round(fov2,2),'moved_m':round(math.hypot(wp[0]-a[0],wp[1]-a[1]),3)}
+      p.locator('#zin').click(); p.wait_for_timeout(450)
+      r['zoomButtons']={'plusVisible':p.locator('#zin').is_visible(),'minusVisible':p.locator('#zout').is_visible(),'plusDelta':round(p.evaluate('G.camera.fov')-fov2,2)}
     r['eye_above_floor']=round(p.evaluate('G.camera.position.y-G.room.floorAt(G.P.x,G.P.z)'),3)
-    r['ui']=p.evaluate("['#top','#fs','#exit','#joy'].map(s=>{const e=document.querySelector(s),b=e.getBoundingClientRect();return [s,getComputedStyle(e).display,Math.round(b.width),Math.round(b.height),Math.round(b.top)]})")
-    r['topFont']=p.evaluate("getComputedStyle(document.querySelector('#top')).fontSize")
-    p.screenshot(path=f'qc/raw/engine-{name}.png')
+    # plaque
+    pl=p.locator('#plaque'); bb0=pl.bounding_box(); pl.click(); p.wait_for_timeout(200); bb1=pl.bounding_box(); txt=p.evaluate("document.querySelector('#plaque').innerText.length"); pl.click()
+    r['plaque']={'closed_px':[round(bb0['width']),round(bb0['height'])],'open_px':[round(bb1['width']),round(bb1['height'])],'chars':txt,'top_open':round(bb1['y'])}
+    p.wait_for_timeout(3000)  # let the next room preload
     chain=[]
     for rid,door in CHAIN:
       before=p.evaluate("document.querySelector('#room').textContent")
-      walk_into(p,touch,door)
+      stand(p,door); watch(p)
+      if touch:
+        cx,cy=stick(p); ev(p,'pointerdown',9,cx,cy); ev(p,'pointermove',9,cx,cy-45)
+      else: p.keyboard.down('KeyW')
       if door=='timeline':
-        ok=p.evaluate("document.querySelector('#menu').classList.contains('open')")
+        p.wait_for_function("document.querySelector('#menu').classList.contains('open')",timeout=20000)
+        p.wait_for_function('window._lastFade',timeout=8000); ok=True; arr=None
       else:
-        p.wait_for_function(f'document.querySelector("#room").textContent!=={json.dumps(before)}&&G.ready',timeout=180000); p.wait_for_timeout(500)
+        p.wait_for_function(f'document.querySelector("#room").textContent!=={json.dumps(before)}&&G.ready&&!G.entering',timeout=180000)
+        a=pos(p); p.wait_for_timeout(600); c=pos(p)   # joystick / W still held, no re-touch
+        sp=p.evaluate('[G.room.spawn.x,G.room.spawn.z]')
         ok=p.evaluate("document.querySelector('#room').textContent")
-      chain.append([before,door,ok])
+        arr={'keepsWalking_m_0.6s':round(math.hypot(c[0]-a[0],c[1]-a[1]),2)}
+      if touch: ev(p,'pointerup',9,0,0)
+      else: p.keyboard.up('KeyW')
+      p.wait_for_timeout(300)
+      tr=p.evaluate('_tr'); lf=p.evaluate('window._lastFade||null'); fd=round(lf,2) if lf else (round((tr['t1']-tr['t0'])/1000,2) if tr['t1'] else None)
+      if arr is not None:
+        p.evaluate("G.P.x=G.room.spawn.x;G.P.z=G.room.spawn.z;G.P.yaw=G.room.spawn.yaw;G.P.pitch=G.room.spawn.pitch||0")
+        p.wait_for_timeout(300); arr['arrivalViewDarkFrac']=dark(p.screenshot())
+      chain.append({'from':before,'door':door,'to':ok,'fade_s':fd,'fadePeak':round(tr['peak'],2),'loadingScreenShown':tr['load'],'arrival':arr})
     r['doorChain']=chain
     R[name]=r; ctx.close()
-  ctx=b.new_context(viewport={'width':915,'height':412},has_touch=True,is_mobile=True); p=ctx.new_page(); p.goto(B+'?dev=1&room=sg_vestibule'); p.wait_for_function('window.G&&G.ready===true',timeout=180000)
-  R['landscape']=p.evaluate("({canvas:[document.querySelector('canvas').clientWidth,document.querySelector('canvas').clientHeight]})"); ctx.close()
+  ctx=b.new_context(viewport={'width':915,'height':412},has_touch=True,is_mobile=True); p=ctx.new_page(); p.goto(B+'?dev=1&room=sg_vestibule&v=3'); p.wait_for_function('window.G&&G.ready===true',timeout=180000)
+  bb=p.locator('#plaque').bounding_box(); jb=p.locator('#joy').bounding_box()
+  R['landscape']={'canvas':p.evaluate("[document.querySelector('canvas').clientWidth,document.querySelector('canvas').clientHeight]"),'plaque':[round(bb['x']),round(bb['y']),round(bb['width']),round(bb['height'])],'joy':[round(jb['x']),round(jb['y']),round(jb['width'])]}; ctx.close()
 print(json.dumps(R,indent=1,ensure_ascii=False)); print('ERRS',errs)
