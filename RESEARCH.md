@@ -132,3 +132,20 @@ Not shipped (honest under-ten):
 
 Smithsonian 3D, Zenodo, Scan the World and Europeana remain to be exhausted if further 1st-century
 scans appear; the Objaverse pass was the method that had already worked.
+
+
+## v5 — walk extent, sky, sharper 1st-century geometry
+
+The 2 m (and similar) void margins, wall erosion and “largest-component only” limits
+were removed from the walk grids. You can now walk any recorded ground, up to the
+actual edge of each scan; only solid masonry (and the mesh edge itself) stops you.
+Step height is 0.7 m so shallow stairs and slopes stay walkable. Headroom is no
+longer used to close an area.
+
+The black backdrop and distance fog were removed. Outdoor rooms use a plain soft
+sky, so doorways and arches open onto sky rather than a black wall. Indoor
+catacomb rooms keep a dark interior backdrop (they are underground). The cream
+tint on textures was removed, and the 1st-century meshes were re-exported with
+gentler simplification. Source textures for these four scans are 1024×1024 in
+the original files; they cannot be sharpened beyond that without a higher-resolution
+survey.

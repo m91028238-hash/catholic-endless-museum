@@ -28,16 +28,17 @@ anyc=np.zeros((H,W),bool); anyc[iz,ix]=True
 VOID=float(sys.argv[5]) if len(sys.argv)>5 else 2.0
 # distance in cells to the nearest cell with no samples
 dist=distance_transform_edt(anyc)
-wk &= dist >= (VOID/CELL)
+if VOID>0: wk &= dist >= (VOID/CELL)
 # erode by 2 cells (keep 20cm off walls)
 from scipy.ndimage import binary_erosion,binary_opening,label
-wk=binary_erosion(wk,iterations=int(sys.argv[6]) if len(sys.argv)>6 else 4)
-wk=binary_opening(wk,iterations=1)
+er=int(sys.argv[6]) if len(sys.argv)>6 else 4
+if er>0: wk=binary_erosion(wk,iterations=er)
+wk=binary_opening(wk,iterations=1) if __import__('os').environ.get('NOOPEN')!='1' else wk
 if len(sys.argv)>7:  # optional keep-box xmin,xmax,zmin,zmax (to keep a room to its fully scanned part)
     bx=[float(v) for v in sys.argv[7].split(',')]; XX=x0+(np.arange(W)+.5)*CELL; ZZ=z0+(np.arange(H)+.5)*CELL
     wk&=((XX[None,:]>=bx[0])&(XX[None,:]<=bx[1])&(ZZ[:,None]>=bx[2])&(ZZ[:,None]<=bx[3]))
 lab,nl=label(wk); 
-if nl>0:
+if nl>0 and __import__('os').environ.get('ALLCOMP')!='1':
     sizes=np.bincount(lab.ravel()); sizes[0]=0; wk=lab==sizes.argmax()
 res={'x0':float(x0),'z0':float(z0),'cell':CELL,'w':W,'h':H,'floor':[None if not wk[j,i] else round(float(fl[j,i]),3) for j in range(H) for i in range(W)],
      'bbox':[m.bounds.tolist()],'samples':n}
