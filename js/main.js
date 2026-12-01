@@ -1,22 +1,22 @@
 import * as THREE from 'three';
-import { CENTURIES } from './periods.js?v=6';
+import { CENTURIES } from './periods.js?v=7';
 const EYE=2.05, SPEED=3.1, RUN=1.0; // adult eye height; long, quick stride (m/s)
-const V=6;
+const V=7;
 const ROOMS={
-  cor_apollo:()=>import('./rooms/cor_apollo.js?v=6'),
-  cor_peirene:()=>import('./rooms/cor_peirene.js?v=6'),
-  cor_northmkt:()=>import('./rooms/cor_northmkt.js?v=6'),
-  va_laterizio:()=>import('./rooms/va_laterizio.js?v=6'),
-  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=6'),
-  sg_chapel:()=>import('./rooms/sg_chapel.js?v=6'),
-  sg_bishops:()=>import('./rooms/sg_bishops.js?v=6')
+  cor_apollo:()=>import('./rooms/cor_apollo.js?v=7'),
+  cor_peirene:()=>import('./rooms/cor_peirene.js?v=7'),
+  cor_northmkt:()=>import('./rooms/cor_northmkt.js?v=7'),
+  va_laterizio:()=>import('./rooms/va_laterizio.js?v=7'),
+  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=7'),
+  sg_chapel:()=>import('./rooms/sg_chapel.js?v=7'),
+  sg_bishops:()=>import('./rooms/sg_bishops.js?v=7')
 };
 const $=s=>document.querySelector(s);
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 if(isTouch) document.body.classList.add('touch');
 const stage=$('#stage');
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.75:2));
+renderer.setPixelRatio(Math.min(devicePixelRatio||1, 3));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.NoToneMapping;
 stage.appendChild(renderer.domElement);
@@ -42,9 +42,12 @@ function buildMenu(){
     if(c.rooms.length){
       c.rooms.forEach(id=>{
         const r=ROOM_INFO[id];
-        const row=document.createElement('div');row.className='rm';
+        const row=document.createElement('div');row.className='rm';row.setAttribute('role','button');row.tabIndex=0;
         row.innerHTML=`<div class="tx">${r.name}, ${r.place} · ${r.date}</div>`;
-        const b=document.createElement('button');b.textContent='Enter';b.onclick=()=>enter(id);
+        const b=document.createElement('button');b.type='button';b.textContent='Enter';
+        const go=e=>{e&&e.stopPropagation();enter(id);};
+        b.onclick=go; row.onclick=go;
+        row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enter(id);}});
         row.appendChild(b);li.appendChild(row);
       });
     } else li.innerHTML+=`<div class="closed">Not yet rebuilt</div>`;
@@ -181,7 +184,22 @@ document.addEventListener('fullscreenchange',()=>setTimeout(resize,150));
 addEventListener('orientationchange',()=>setTimeout(resize,250));
 
 // ---------- door labels (projected, small) ----------
-function makeDoorLabels(){const c=$('#doorlabels');c.innerHTML='';(room.doors||[]).forEach(d=>{const el=document.createElement('div');el.className='dl';el.innerHTML=d.label+(d.sub?`<small>${d.sub}</small>`:'');c.appendChild(el);d.el=el;});}
+function goDoor(d){
+  if(entering) return;
+  entering=true;
+  const done=()=>{entering=false;};
+  if(d.to==='menu'){ const tFade=performance.now(); fadeTo(1,240).then(()=>{showMenu();P.x=room.spawn.x;P.z=room.spawn.z;armDoors();return fadeTo(0,260);}).finally(()=>{window._lastFade=(performance.now()-tFade)/1000;done();}); }
+  else if(ROOMS[d.to]){ enter(d.to,true).finally(done); }
+  else entering=false;
+}
+function makeDoorLabels(){const c=$('#doorlabels');c.innerHTML='';(room.doors||[]).forEach(d=>{
+  const el=document.createElement('button');el.type='button';el.className='dl';
+  el.innerHTML=d.label+(d.sub?`<small>${d.sub}</small>`:'');
+  el.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();});
+  el.addEventListener('pointerup',e=>{e.stopPropagation();});
+  el.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();goDoor(d);});
+  c.appendChild(el);d.el=el;
+});}
 const v3=new THREE.Vector3();
 function updateLabels(){(room.doors||[]).forEach(d=>{v3.set(d.lx,d.ly,d.lz).project(camera);const dist=Math.hypot(P.x-d.lx,P.z-d.lz);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&dist<40;d.el.style.display=vis?'block':'none';if(vis){d.el.style.left=((v3.x+1)/2*innerWidth)+'px';d.el.style.top=((1-v3.y)/2*innerHeight)+'px';d.el.style.opacity=Math.max(.35,Math.min(1,1.4-dist/28));}})}
 
@@ -197,12 +215,7 @@ function step(dt){
   const dx=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp, dz=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;
   if(room){
     if(room.walk(P.x+dx,P.z+dz)){P.x+=dx;P.z+=dz}else if(room.walk(P.x+dx,P.z)){P.x+=dx}else if(room.walk(P.x,P.z+dz)){P.z+=dz}
-    if(!entering)for(const d of room.doors||[]){ const dd=Math.hypot(P.x-d.x,P.z-d.z); if(!d.armed){ if(dd>d.r+0.5)d.armed=true; continue; }
-      if(dd<d.r){ entering=true; d.armed=false;
-        if(d.to==='menu'){ const tFade=performance.now(); fadeTo(1,240).then(()=>{showMenu();P.x=room.spawn.x;P.z=room.spawn.z;armDoors();return fadeTo(0,260);}).finally(()=>{window._lastFade=(performance.now()-tFade)/1000;entering=false;}); }
-        else if(ROOMS[d.to]){ enter(d.to,true).finally(()=>entering=false); }
-        else entering=false;
-        break; } }
+    // Doors are entered only by a tap or click on the sign, never by walking into the doorway.
     // nearest spot in view -> quiet note in the top bar
     let best=null,bd=1e9;for(const sp of room.spots||[]){const ddx=sp.x-P.x,ddz=sp.z-P.z,dist=Math.hypot(ddx,ddz);if(dist>sp.r)continue;const ang=Math.atan2(-ddx,-ddz);let da=Math.abs(((ang-P.yaw+Math.PI*3)%(Math.PI*2))-Math.PI);if(da>0.7)continue;const sc=dist+da*3;if(sc<bd){bd=sc;best=sp}}
     const t=best?best.title:(room.defaultNote||'');if(t!==noteT){noteT=t;$('#note').textContent=t;}
@@ -213,6 +226,6 @@ function step(dt){
 function loop(){const now=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;
   if(scene&&document.body.classList.contains('playing')){tickFov();step(dt);updateLabels();renderer.render(scene,camera);} }
 renderer.setAnimationLoop(loop);
-G.step=step;G.showMenu=showMenu;
+G.step=step;G.showMenu=showMenu;G.goDoor=goDoor;G.current=()=>current;
 const q=new URLSearchParams(location.search); if(q.get('dev')&&q.get('room')) enter(q.get('room')); // test-only entry; unbuilt rooms stay closed in the timeline
 else setTimeout(()=>{getRoom('cor_apollo').catch(()=>{});},600);

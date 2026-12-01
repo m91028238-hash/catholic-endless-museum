@@ -1,5 +1,5 @@
-import { scanRoom } from './scan.js?v=6';
-const { build } = scanRoom({ dark:0xc5ced6, file:'apollo', v:6,
+import { scanRoom } from './scan.js?v=7';
+const { build } = scanRoom({ dark:0xc5ced6, file:'apollo', v:7,
   spawn:{ x:0.9, z:-0.66, yaw:2.533, pitch:0 },
   doors:[
     { x:-18.4, z:27.04, r:1.4, lx:-18.4, lz:27.04, label:"On to: Fountain of Peirene", sub:"Corinth", to:"cor_peirene" },{ x:2.27, z:-2.63, r:1.3, lx:2.27, lz:-2.63, label:"Back to the timeline", to:"menu" }

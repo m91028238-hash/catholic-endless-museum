@@ -20,6 +20,7 @@ def stand(p,door):
       if(!d) throw new Error('no door '+{json.dumps(door)});
       const sx=G.room.spawn.x,sz=G.room.spawn.z;
       const L=Math.hypot(d.x-sx,d.z-sz),ux=(d.x-sx)/L,uz=(d.z-sz)/L;
+      const tx=(d.lx!=null)?d.lx:d.x, tz=(d.lz!=null)?d.lz:d.z;
       let k=Math.min(Math.max(d.r+0.9,2.4),Math.max(0.8,L-0.25));
       // if the default approach is not walkable, step k back until it is
       const tryK=[k,2.8,3.2,2.0,1.8];
@@ -32,7 +33,7 @@ def stand(p,door):
         }}
       }}
       if(!ok){{G.P.x=d.x-ux*k;G.P.z=d.z-uz*k;}}
-      G.P.yaw=Math.atan2(-ux,-uz);G.P.pitch=0;
+      G.P.yaw=Math.atan2(-(tx-G.P.x),-(tz-G.P.z));G.P.pitch=0;
       if(G.room.snap)G.room.snap(G.P.x,G.P.z);
       G.P.y=G.room.floorAt(G.P.x,G.P.z);
       (G.room.doors||[]).forEach(dd=>dd.armed=Math.hypot(G.P.x-dd.x,G.P.z-dd.z)>dd.r+0.5);
@@ -42,7 +43,7 @@ with sync_playwright() as pw:
   for name,vp,touch in [('phone',{'width':412,'height':915},True),('desktop',{'width':1280,'height':800},False)]:
     ctx=b.new_context(viewport=vp,has_touch=touch,is_mobile=touch,device_scale_factor=1)
     p=ctx.new_page(); p.on('console',lambda m: m.type=='error' and errs.append(name+': '+m.text)); p.on('pageerror',lambda e: errs.append(name+' PAGEERR '+str(e)))
-    p.goto(B+'?v=6'); p.wait_for_timeout(1500)
+    p.goto(B+'?v=7'); p.wait_for_timeout(1500)
     r={'enterButtons':p.evaluate("document.querySelectorAll('#periods button').length")}
     p.locator('#periods button').first.click()
     p.wait_for_function('window.G&&G.ready===true&&!document.querySelector("#menu").classList.contains("open")',timeout=180000); p.wait_for_timeout(800)
@@ -97,20 +98,27 @@ with sync_playwright() as pw:
     for rid,door in CHAIN:
       before=p.evaluate("document.querySelector('#room').textContent")
       stand(p,door); watch(p)
-      if touch:
-        cx,cy=stick(p); ev(p,'pointerdown',9,cx,cy); ev(p,'pointermove',9,cx,cy-45)
-      else: p.keyboard.down('KeyW')
+      # Enter only by tapping the door sign, never by walking into the radius.
+      p.wait_for_timeout(250)
+      lab=p.locator('.dl').filter(has_text=door)
+      lab.first.wait_for(state='visible', timeout=12000)
+      lab.first.click()
       if door=='timeline':
         p.wait_for_function("document.querySelector('#menu').classList.contains('open')",timeout=20000)
         p.wait_for_function('window._lastFade',timeout=8000); ok=True; arr=None
       else:
         p.wait_for_function(f'document.querySelector("#room").textContent!=={json.dumps(before)}&&G.ready&&!G.entering',timeout=180000)
-        a=pos(p); p.wait_for_timeout(600); c=pos(p)   # joystick / W still held, no re-touch
-        sp=p.evaluate('[G.room.spawn.x,G.room.spawn.z]')
+        # after a tap-enter, confirm the stick / W still walks in the new room
+        a=pos(p)
+        if touch:
+          cx,cy=stick(p); ev(p,'pointerdown',9,cx,cy); ev(p,'pointermove',9,cx,cy-45)
+        else:
+          p.keyboard.down('KeyW')
+        p.wait_for_timeout(600); c=pos(p)
+        if touch: ev(p,'pointerup',9,0,0)
+        else: p.keyboard.up('KeyW')
         ok=p.evaluate("document.querySelector('#room').textContent")
         arr={'keepsWalking_m_0.6s':round(math.hypot(c[0]-a[0],c[1]-a[1]),2)}
-      if touch: ev(p,'pointerup',9,0,0)
-      else: p.keyboard.up('KeyW')
       p.wait_for_timeout(300)
       tr=p.evaluate('_tr'); lf=p.evaluate('window._lastFade||null'); fd=round(lf,2) if lf else (round((tr['t1']-tr['t0'])/1000,2) if tr['t1'] else None)
       if arr is not None:
@@ -121,7 +129,7 @@ with sync_playwright() as pw:
       chain.append({'from':before,'door':door,'to':ok,'fade_s':fd,'fadePeak':round(tr['peak'],2),'loadingScreenShown':tr['load'],'arrival':arr})
     r['doorChain']=chain
     R[name]=r; ctx.close()
-  ctx=b.new_context(viewport={'width':915,'height':412},has_touch=True,is_mobile=True); p=ctx.new_page(); p.goto(B+'?dev=1&room=sg_vestibule&v=6'); p.wait_for_function('window.G&&G.ready===true',timeout=180000)
+  ctx=b.new_context(viewport={'width':915,'height':412},has_touch=True,is_mobile=True); p=ctx.new_page(); p.goto(B+'?dev=1&room=sg_vestibule&v=7'); p.wait_for_function('window.G&&G.ready===true',timeout=180000)
   bb=p.locator('#plaque').bounding_box(); jb=p.locator('#joy').bounding_box()
   R['landscape']={'canvas':p.evaluate("[document.querySelector('canvas').clientWidth,document.querySelector('canvas').clientHeight]"),'plaque':[round(bb['x']),round(bb['y']),round(bb['width']),round(bb['height'])],'joy':[round(jb['x']),round(jb['y']),round(jb['width'])]}; ctx.close()
 print(json.dumps(R,indent=1,ensure_ascii=False)); print('ERRS',errs)

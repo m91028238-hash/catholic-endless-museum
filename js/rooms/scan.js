@@ -10,7 +10,14 @@ export function scanRoom(cfg){
       fetch(base + cfg.file + '.walk.json?v=' + cfg.v).then(r => r.json())
     ]);
     gl.scene.traverse(m => { if (m.isMesh) {
-      const map = m.material.map; if (map) { map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); map.colorSpace = THREE.SRGBColorSpace; }
+      const map = m.material.map; if (map) {
+        map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.magFilter = THREE.LinearFilter;
+        map.minFilter = THREE.LinearMipmapLinearFilter;
+        map.generateMipmaps = true;
+        map.needsUpdate = true;
+      }
       const hasVC = !!(m.geometry && m.geometry.getAttribute('color'));
       m.material = new THREE.MeshBasicMaterial({
         map, color: 0xffffff, vertexColors: hasVC, side: THREE.DoubleSide, fog: false

@@ -1,5 +1,5 @@
-import { scanRoom } from './scan.js?v=6';
-const { build } = scanRoom({ dark:0x161310, file:'8ed34d', v:6,
+import { scanRoom } from './scan.js?v=7';
+const { build } = scanRoom({ dark:0x161310, file:'8ed34d', v:7,
   // you come in at the east end, by the dark opening, facing into the crypt
   spawn:{ x:0.1, z:-0.35, yaw:Math.PI/2, pitch:0.05 },
   doors:[ { x:0.85, z:-0.15, r:0.8, lx:0.35, lz:-0.35, h:1.85, label:'Back: chapel of St Agrippinus', sub:'3rd century', to:'sg_chapel' } ],
