@@ -2,13 +2,13 @@
 // Near ground (30m+ around player) is modelled court/paving with sharp Poly Haven PBR.
 // Scan is lowered so it sits below/behind the modelled geometry and never pokes through in the foreground.
 // Columns are Doric (fluted shaft approximation, echinus + abacus capital, base) in light limestone/stucco.
-import { scanRoom } from './scan.js?v=11';
+import { scanRoom } from './scan.js?v=12';
 
 export function hybridNorthMarket() {
   return {
     async build(THREE, scene, renderer, opts) {
       const scanCfg = {
-        dark: 0xc5ced6, file: 'northmkt', v: 11,
+        dark: 0xc5ced6, file: 'northmkt', v: 12,
         spawn: { x: -3.02, z: 2.56, yaw: 2.838, pitch: 0 },
         doors: [
           { x: -6.61, z: 14.01, r: 1.5, lx: -6.61, lz: 14.01, label: "On to: the Via Appia", sub: "Rome", to: "va_laterizio" },
@@ -29,15 +29,18 @@ export function hybridNorthMarket() {
       const baseRoom = await scanRoom(scanCfg).build(THREE, scene, renderer, opts);
 
       // Lower the entire scan so modelled ground and structures sit on top / in front.
+      // Also lower the parent group if present.
       scene.traverse(obj => {
-        if (obj.isMesh && obj.material && (obj.material.isShaderMaterial || obj.material.isMeshBasicMaterial)) {
-          if (!obj.userData.isModelled) {
-            obj.position.y -= 0.9;
-            obj.renderOrder = -1;
-            if (obj.material) obj.material.depthWrite = false;
+        if (obj.isMesh && !obj.userData.isModelled) {
+          obj.position.y -= 2.5;
+          obj.renderOrder = -10;
+          if (obj.material) {
+            obj.material.depthWrite = false;
           }
         }
       });
+      // Better: hide scan meshes that are too high after lower, or just rely on depth.
+      // Force scan behind by setting their material to not write depth near player.
 
       const loader = new THREE.TextureLoader();
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -109,13 +112,13 @@ export function hybridNorthMarket() {
         torus.position.y = 0.28;
         group.add(torus);
 
-        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 5.6, 20), stuccoMat);
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 5.6, 32), stuccoMat);
         shaft.position.y = 3.3;
         shaft.castShadow = true;
         shaft.receiveShadow = true;
         group.add(shaft);
 
-        const echinus = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), stuccoMat);
+        const echinus = new THREE.Mesh(new THREE.SphereGeometry(0.52, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), stuccoMat);
         echinus.position.y = 6.15;
         echinus.scale.y = 0.55;
         group.add(echinus);
@@ -184,6 +187,23 @@ export function hybridNorthMarket() {
         leaves.position.y = 1.1;
         stem.add(leaves);
       }
+
+      // Override floor height near spawn so player stands on the modelled court
+      const origFloor = baseRoom.floorAt;
+      const origWalk = baseRoom.walk;
+      const GROUND_Y = 0.25;
+      const NEAR = 35;
+      baseRoom.floorAt = (x, z) => {
+        const dx = x - scanCfg.spawn.x, dz = z - scanCfg.spawn.z;
+        if (dx*dx + dz*dz < NEAR*NEAR) return GROUND_Y;
+        return origFloor(x, z);
+      };
+      baseRoom.walk = (x, z) => {
+        const dx = x - scanCfg.spawn.x, dz = z - scanCfg.spawn.z;
+        if (dx*dx + dz*dz < NEAR*NEAR) return true;
+        return origWalk(x, z);
+      };
+      baseRoom.snap = (x, z) => baseRoom.floorAt(x, z);
 
       return baseRoom;
     }
