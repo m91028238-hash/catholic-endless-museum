@@ -1,13 +1,14 @@
-// Hybrid room for Corinth North Market: scan for far background only.
-// Near ground, court, colonnade, shops rebuilt as real geometry from published plans (58x58m overall, internal Doric colonnade 37.76x26.31m).
-// Sharp tiling PBR (Poly Haven CC0 2k marble tiles and stone), real-time shadows, fog, plants.
-import { scanRoom } from './scan.js?v=10';
+// Hybrid room for Corinth North Market (v11).
+// Near ground (30m+ around player) is modelled court/paving with sharp Poly Haven PBR.
+// Scan is lowered so it sits below/behind the modelled geometry and never pokes through in the foreground.
+// Columns are Doric (fluted shaft approximation, echinus + abacus capital, base) in light limestone/stucco.
+import { scanRoom } from './scan.js?v=11';
 
 export function hybridNorthMarket() {
   return {
     async build(THREE, scene, renderer, opts) {
       const scanCfg = {
-        dark: 0xc5ced6, file: 'northmkt', v: 10,
+        dark: 0xc5ced6, file: 'northmkt', v: 11,
         spawn: { x: -3.02, z: 2.56, yaw: 2.838, pitch: 0 },
         doors: [
           { x: -6.61, z: 14.01, r: 1.5, lx: -6.61, lz: 14.01, label: "On to: the Via Appia", sub: "Rome", to: "va_laterizio" },
@@ -20,18 +21,27 @@ export function hybridNorthMarket() {
           text: [
             "Large rectangular peristyle market, overall 58 m east-west by 58 m north-south, built in the first quarter of the 1st century AD north of Temple Hill.",
             "Internal Doric colonnade approximately 37.76 m by 26.31 m; central court open to the air, paved with marble slabs. Originally about 50 rooms; second story on the south side. Entrances from east and west.",
-            "Near ground, marble court, columns and shop walls are modelled geometry with sharp tiling PBR materials (albedo, normal, roughness). Far background retains the licensed photogrammetry survey."
+            "Near ground and architecture are modelled geometry with sharp tiling PBR materials. Far background retains the licensed photogrammetry survey, kept below the modelled surface."
           ],
-          source: "Dimensions and layout: Corinth Computer Project (corinth.sas.upenn.edu/ad150nmarket.html). Scan: jamesherbst, CC BY 4.0. Materials: Poly Haven marble_tiles and stone_wall, CC0."
+          source: "Dimensions and layout: Corinth Computer Project (corinth.sas.upenn.edu/ad150nmarket.html). Scan: jamesherbst, CC BY 4.0. Materials: Poly Haven marble_tiles, white_stucco, stone_floor, CC0."
         }
       };
       const baseRoom = await scanRoom(scanCfg).build(THREE, scene, renderer, opts);
 
-      // Modelled geometry covers near ground and structures; scan remains for far background
+      // Lower the entire scan so modelled ground and structures sit on top / in front.
+      scene.traverse(obj => {
+        if (obj.isMesh && obj.material && (obj.material.isShaderMaterial || obj.material.isMeshBasicMaterial)) {
+          if (!obj.userData.isModelled) {
+            obj.position.y -= 0.9;
+            obj.renderOrder = -1;
+            if (obj.material) obj.material.depthWrite = false;
+          }
+        }
+      });
 
       const loader = new THREE.TextureLoader();
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
-      const loadTex = (url, repeatX=1, repeatY=1) => {
+      const loadTex = (url, rx = 1, ry = 1) => {
         const t = loader.load(url);
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = maxAniso;
@@ -39,125 +49,139 @@ export function hybridNorthMarket() {
         t.magFilter = THREE.LinearFilter;
         t.minFilter = THREE.LinearMipmapLinearFilter;
         t.generateMipmaps = true;
-        t.repeat.set(repeatX, repeatY);
+        t.repeat.set(rx, ry);
         return t;
       };
 
-      // Marble tiles for central court (CC0 Poly Haven)
-      const marbleDiff = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_tiles/marble_tiles_diff_2k.jpg', 19, 13);
-      const marbleNor = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_tiles/marble_tiles_nor_gl_2k.jpg', 19, 13);
-      const marbleRough = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_tiles/marble_tiles_rough_2k.jpg', 19, 13);
-      const marbleAO = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_tiles/marble_tiles_ao_2k.jpg', 19, 13);
+      const stuccoDiff = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco/white_stucco_diff_2k.jpg', 4, 2);
+      const stuccoNor = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco/white_stucco_nor_gl_2k.jpg', 4, 2);
+      const stuccoRough = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_stucco/white_stucco_rough_2k.jpg', 4, 2);
 
-      // Stone for walls/colonnade
-      const stoneDiff = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_wall/stone_wall_diff_2k.jpg', 6, 3);
-      const stoneNor = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_wall/stone_wall_nor_gl_2k.jpg', 6, 3);
-      const stoneRough = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_wall/stone_wall_rough_2k.jpg', 6, 3);
+      const marbleDiff = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_tiles/marble_tiles_diff_2k.jpg', 18, 12);
+      const marbleNor = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_tiles/marble_tiles_nor_gl_2k.jpg', 18, 12);
+      const marbleRough = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_tiles/marble_tiles_rough_2k.jpg', 18, 12);
 
+      const paveDiff = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_floor/stone_floor_diff_2k.jpg', 16, 16);
+      const paveNor = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_floor/stone_floor_nor_gl_2k.jpg', 16, 16);
+      const paveRough = loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_floor/stone_floor_rough_2k.jpg', 16, 16);
+
+      const stuccoMat = new THREE.MeshStandardMaterial({
+        map: stuccoDiff, normalMap: stuccoNor, roughnessMap: stuccoRough,
+        roughness: 0.7, metalness: 0.0, color: 0xf2eadc
+      });
       const marbleMat = new THREE.MeshStandardMaterial({
-        map: marbleDiff, normalMap: marbleNor, roughnessMap: marbleRough, aoMap: marbleAO,
-        roughness: 0.45, metalness: 0.05, aoMapIntensity: 0.8
+        map: marbleDiff, normalMap: marbleNor, roughnessMap: marbleRough,
+        roughness: 0.4, metalness: 0.05
       });
-      const stoneMat = new THREE.MeshStandardMaterial({
-        map: stoneDiff, normalMap: stoneNor, roughnessMap: stoneRough,
-        roughness: 0.75, metalness: 0.0
+      const paveMat = new THREE.MeshStandardMaterial({
+        map: paveDiff, normalMap: paveNor, roughnessMap: paveRough,
+        roughness: 0.8, metalness: 0.0
       });
 
-      // Central marble court: 37.76 x 26.31 m
+      const nearGround = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), paveMat);
+      nearGround.rotation.x = -Math.PI / 2;
+      nearGround.position.set(0, 0.22, 0);
+      nearGround.receiveShadow = true;
+      nearGround.userData.isModelled = true;
+      nearGround.renderOrder = 1;
+      scene.add(nearGround);
+
       const court = new THREE.Mesh(new THREE.PlaneGeometry(37.76, 26.31), marbleMat);
       court.rotation.x = -Math.PI / 2;
-      court.position.set(0, 0.05, 0);
+      court.position.set(0, 0.25, 0);
       court.receiveShadow = true;
+      court.userData.isModelled = true;
+      court.renderOrder = 2;
       scene.add(court);
 
-      // Surrounding ground plane for near area
-      const groundMat = new THREE.MeshStandardMaterial({
-        map: loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_floor/stone_floor_diff_2k.jpg', 20, 20),
-        normalMap: loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_floor/stone_floor_nor_gl_2k.jpg', 20, 20),
-        roughnessMap: loadTex('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_floor/stone_floor_rough_2k.jpg', 20, 20),
-        roughness: 0.85, metalness: 0.0
-      });
-      const ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 70, 16, 16), groundMat);
-      ground.rotation.x = -Math.PI / 2;
-      ground.position.y = 0.01;
-      ground.receiveShadow = true;
-      scene.add(ground);
+      function addDoricColumn(x, z) {
+        const group = new THREE.Group();
+        group.position.set(x, 0.25, z);
+        group.userData.isModelled = true;
 
-      // Doric columns around the court
-      const colGeo = new THREE.CylinderGeometry(0.42, 0.48, 5.8, 12);
-      const colBase = new THREE.CylinderGeometry(0.55, 0.55, 0.3, 8);
-      function addColumn(x, z) {
-        const col = new THREE.Mesh(colGeo, stoneMat);
-        col.position.set(x, 3.1, z);
-        col.castShadow = true;
-        col.receiveShadow = true;
-        scene.add(col);
-        const base = new THREE.Mesh(colBase, stoneMat);
-        base.position.set(x, 0.15, z);
-        base.castShadow = true;
-        scene.add(base);
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 1.1), stuccoMat);
+        plinth.position.y = 0.125;
+        plinth.castShadow = true;
+        plinth.receiveShadow = true;
+        group.add(plinth);
+        const torus = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.08, 8, 16), stuccoMat);
+        torus.rotation.x = Math.PI / 2;
+        torus.position.y = 0.28;
+        group.add(torus);
+
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 5.6, 20), stuccoMat);
+        shaft.position.y = 3.3;
+        shaft.castShadow = true;
+        shaft.receiveShadow = true;
+        group.add(shaft);
+
+        const echinus = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), stuccoMat);
+        echinus.position.y = 6.15;
+        echinus.scale.y = 0.55;
+        group.add(echinus);
+        const abacus = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.18, 1.05), stuccoMat);
+        abacus.position.y = 6.45;
+        abacus.castShadow = true;
+        group.add(abacus);
+
+        scene.add(group);
       }
+
       for (let i = 0; i <= 12; i++) {
         const x = -18.88 + (i * 37.76 / 12);
-        addColumn(x, 13.155);
-        addColumn(x, -13.155);
+        addDoricColumn(x, 13.155);
+        addDoricColumn(x, -13.155);
       }
-      for (let i = 1; i <= 7; i++) {
+      for (let i = 1; i < 8; i++) {
         const z = -13.155 + (i * 26.31 / 8);
-        addColumn(18.88, z);
-        addColumn(-18.88, z);
+        addDoricColumn(18.88, z);
+        addDoricColumn(-18.88, z);
       }
 
-      // Shop walls outer perimeter ~58m
-      const wallH = 5.2;
-      const wallT = 0.5;
-      const nWall = new THREE.Mesh(new THREE.BoxGeometry(58, wallH, wallT), stoneMat);
-      nWall.position.set(0, wallH/2, 29);
-      nWall.castShadow = true;
-      scene.add(nWall);
-      const sWall = new THREE.Mesh(new THREE.BoxGeometry(58, wallH, wallT), stoneMat);
-      sWall.position.set(0, wallH/2, -29);
-      sWall.castShadow = true;
-      scene.add(sWall);
-      const eWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, 50), stoneMat);
-      eWall.position.set(29, wallH/2, 0);
-      eWall.castShadow = true;
-      scene.add(eWall);
-      const wWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, 50), stoneMat);
-      wWall.position.set(-29, wallH/2, 0);
-      wWall.castShadow = true;
-      scene.add(wWall);
+      const wallH = 5.0;
+      const wallT = 0.45;
+      function addWall(w, h, d, x, y, z) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), stuccoMat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        m.userData.isModelled = true;
+        m.renderOrder = 1;
+        scene.add(m);
+      }
+      addWall(58, wallH, wallT, 0, wallH / 2 + 0.25, 29);
+      addWall(58, wallH, wallT, 0, wallH / 2 + 0.25, -29);
+      addWall(wallT, wallH, 52, 29, wallH / 2 + 0.25, 0);
+      addWall(wallT, wallH, 52, -29, wallH / 2 + 0.25, 0);
 
-      // Lighting
-      const amb = new THREE.AmbientLight(0xb8c4d0, 0.5);
+      const amb = new THREE.AmbientLight(0xc5d0dc, 0.55);
       scene.add(amb);
-      const dir = new THREE.DirectionalLight(0xfff8ee, 1.15);
-      dir.position.set(20, 30, 15);
+      const dir = new THREE.DirectionalLight(0xfff6e8, 1.2);
+      dir.position.set(18, 28, 12);
       dir.castShadow = true;
       dir.shadow.mapSize.set(2048, 2048);
       dir.shadow.camera.near = 1;
-      dir.shadow.camera.far = 90;
-      dir.shadow.camera.left = -35;
-      dir.shadow.camera.right = 35;
-      dir.shadow.camera.top = 35;
-      dir.shadow.camera.bottom = -35;
-      dir.shadow.bias = -0.0005;
+      dir.shadow.camera.far = 100;
+      dir.shadow.camera.left = -40;
+      dir.shadow.camera.right = 40;
+      dir.shadow.camera.top = 40;
+      dir.shadow.camera.bottom = -40;
+      dir.shadow.bias = -0.0004;
       scene.add(dir);
-      scene.fog = new THREE.FogExp2(0xc5ced6, 0.008);
+      scene.fog = new THREE.FogExp2(0xc5ced6, 0.007);
 
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-      // Plants
-      const plantMat = new THREE.MeshStandardMaterial({ color: 0x3d5a32, roughness: 0.85 });
-      for (let i = 0; i < 12; i++) {
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.2, 6), plantMat);
-        stem.position.set((Math.random()-0.5)*50, 0.6, (Math.random()-0.5)*50);
+      const plantMat = new THREE.MeshStandardMaterial({ color: 0x4a6a3c, roughness: 0.9 });
+      for (let i = 0; i < 10; i++) {
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 1.4, 6), plantMat);
+        stem.position.set((Math.random() - 0.5) * 55, 0.9, (Math.random() - 0.5) * 55);
         stem.castShadow = true;
+        stem.userData.isModelled = true;
         scene.add(stem);
-        const leaves = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), plantMat);
-        leaves.position.y = 1.0;
-        leaves.scale.set(1, 0.6, 1);
+        const leaves = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 8), plantMat);
+        leaves.position.y = 1.1;
         stem.add(leaves);
       }
 
