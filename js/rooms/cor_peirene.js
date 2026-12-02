@@ -1,5 +1,5 @@
-import { scanRoom } from './scan.js?v=7';
-const { build } = scanRoom({ dark:0xc5ced6, file:'peirene', v:7,
+import { scanRoom } from './scan.js?v=8';
+const { build } = scanRoom({ dark:0xc5ced6, file:'peirene', v:8,
   spawn:{ x:-1.62, z:2.21, yaw:3.237, pitch:0 },
   doors:[
     { x:-14.12, z:3.41, r:1.4, lx:-14.12, lz:3.41, label:"On to: the North Market", sub:"Corinth", to:"cor_northmkt" },{ x:-1.85, z:-0.18, r:1.3, lx:-1.85, lz:-0.18, label:"Back: Temple of Apollo", to:"cor_apollo" }
