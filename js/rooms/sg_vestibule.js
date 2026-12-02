@@ -1,5 +1,5 @@
-import { scanRoom } from './scan.js?v=7';
-const { build } = scanRoom({ dark:0x161310, file:'fbd5cf', v:7,
+import { scanRoom } from './scan.js?v=8';
+const { build } = scanRoom({ dark:0x161310, file:'fbd5cf', v:8,
   spawn:{ x:-0.5, z:4.2, yaw:Math.PI/2 },
   doors:[
     // the dark arch at the end of the scanned chamber (the survey stops there)
