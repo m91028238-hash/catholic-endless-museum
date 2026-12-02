@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { CENTURIES } from './periods.js?v=8';
+import { CENTURIES } from './periods.js?v=9';
 const EYE=2.05, SPEED=3.1, RUN=1.0; // adult eye height; long, quick stride (m/s)
-const V=8;
+const V=9;
 const ROOMS={
-  cor_apollo:()=>import('./rooms/cor_apollo.js?v=8'),
-  cor_peirene:()=>import('./rooms/cor_peirene.js?v=8'),
-  cor_northmkt:()=>import('./rooms/cor_northmkt.js?v=8'),
-  va_laterizio:()=>import('./rooms/va_laterizio.js?v=8'),
-  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=8'),
-  sg_chapel:()=>import('./rooms/sg_chapel.js?v=8'),
-  sg_bishops:()=>import('./rooms/sg_bishops.js?v=8')
+  cor_apollo:()=>import('./rooms/cor_apollo.js?v=9'),
+  cor_peirene:()=>import('./rooms/cor_peirene.js?v=9'),
+  cor_northmkt:()=>import('./rooms/cor_northmkt.js?v=9'),
+  va_laterizio:()=>import('./rooms/va_laterizio.js?v=9'),
+  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=9'),
+  sg_chapel:()=>import('./rooms/sg_chapel.js?v=9'),
+  sg_bishops:()=>import('./rooms/sg_bishops.js?v=9')
 };
 const $=s=>document.querySelector(s);
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
@@ -19,7 +19,8 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.NoToneMapping;
-renderer.shadowMap.enabled=false;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
 const camera=new THREE.PerspectiveCamera(isTouch?70:62,1,0.08,1200);
 camera.rotation.order='YXZ';
