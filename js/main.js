@@ -1,24 +1,25 @@
 import * as THREE from 'three';
-import { CENTURIES } from './periods.js?v=7';
+import { CENTURIES } from './periods.js?v=8';
 const EYE=2.05, SPEED=3.1, RUN=1.0; // adult eye height; long, quick stride (m/s)
-const V=7;
+const V=8;
 const ROOMS={
-  cor_apollo:()=>import('./rooms/cor_apollo.js?v=7'),
-  cor_peirene:()=>import('./rooms/cor_peirene.js?v=7'),
-  cor_northmkt:()=>import('./rooms/cor_northmkt.js?v=7'),
-  va_laterizio:()=>import('./rooms/va_laterizio.js?v=7'),
-  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=7'),
-  sg_chapel:()=>import('./rooms/sg_chapel.js?v=7'),
-  sg_bishops:()=>import('./rooms/sg_bishops.js?v=7')
+  cor_apollo:()=>import('./rooms/cor_apollo.js?v=8'),
+  cor_peirene:()=>import('./rooms/cor_peirene.js?v=8'),
+  cor_northmkt:()=>import('./rooms/cor_northmkt.js?v=8'),
+  va_laterizio:()=>import('./rooms/va_laterizio.js?v=8'),
+  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=8'),
+  sg_chapel:()=>import('./rooms/sg_chapel.js?v=8'),
+  sg_bishops:()=>import('./rooms/sg_bishops.js?v=8')
 };
 const $=s=>document.querySelector(s);
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 if(isTouch) document.body.classList.add('touch');
 const stage=$('#stage');
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1, 3));
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',logarithmicDepthBuffer:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.NoToneMapping;
+renderer.shadowMap.enabled=false;
 stage.appendChild(renderer.domElement);
 const camera=new THREE.PerspectiveCamera(isTouch?70:62,1,0.08,1200);
 camera.rotation.order='YXZ';
@@ -65,7 +66,7 @@ const ROOM_INFO={
   sg_bishops:{name:'Catacombs of San Gennaro, Crypt of the Bishops',place:'Naples',date:'5th–6th century',period:'c5'}
 };
 buildMenu();
-fetch('ASSETS.md?v='+V).then(r=>r.text()).then(t=>{ $('#credits').innerHTML='<pre style="white-space:pre-wrap;font:inherit">'+t.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</pre>'; }).catch(()=>{});
+fetch('ASSETS.md?v='+V).then(r=>r.text()).then(t=>{ $('#credits').innerHTML='<pre style="white-space:pre-wrap;font:inherit">'+t.replace(/[<>&]/g,c=>({'<':'<','>':'>','&':'&'}[c]))+'</pre>'; }).catch(()=>{});
 
 function showMenu(){ $('#menu').classList.add('open'); document.body.classList.remove('playing'); $('#doorlabels').innerHTML=''; }
 $('#exit').onclick=showMenu;
