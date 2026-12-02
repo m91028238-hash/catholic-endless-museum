@@ -128,9 +128,17 @@ export function scanRoom(cfg){
         mat.nearMap = nearMap;
         m.material = mat;
       } else {
-        m.material = new THREE.MeshBasicMaterial({
+        const mat = new THREE.MeshBasicMaterial({
           map, color: 0xffffff, vertexColors: hasVC, side: THREE.DoubleSide, fog: false
         });
+        if (map) {
+          map.anisotropy = maxAniso;
+          map.magFilter = THREE.LinearFilter;
+          map.minFilter = THREE.LinearMipmapLinearFilter;
+          map.generateMipmaps = true;
+          map.needsUpdate = true;
+        }
+        m.material = mat;
       }
     }});
     scene.add(gl.scene);
