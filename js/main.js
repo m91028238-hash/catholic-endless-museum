@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { CENTURIES } from './periods.js?v=10';
+import { CENTURIES } from './periods.js?v=11';
 const EYE=2.05, SPEED=3.1, RUN=1.0; // adult eye height; long, quick stride (m/s)
-const V=10;
+const V=11;
 const ROOMS={
-  cor_apollo:()=>import('./rooms/cor_apollo.js?v=10'),
-  cor_peirene:()=>import('./rooms/cor_peirene.js?v=10'),
-  cor_northmkt:()=>import('./rooms/cor_northmkt.js?v=10'),
-  va_laterizio:()=>import('./rooms/va_laterizio.js?v=10'),
-  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=10'),
-  sg_chapel:()=>import('./rooms/sg_chapel.js?v=10'),
-  sg_bishops:()=>import('./rooms/sg_bishops.js?v=10')
+  cor_apollo:()=>import('./rooms/cor_apollo.js?v=11'),
+  cor_peirene:()=>import('./rooms/cor_peirene.js?v=11'),
+  cor_northmkt:()=>import('./rooms/cor_northmkt.js?v=11'),
+  va_laterizio:()=>import('./rooms/va_laterizio.js?v=11'),
+  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=11'),
+  sg_chapel:()=>import('./rooms/sg_chapel.js?v=11'),
+  sg_bishops:()=>import('./rooms/sg_bishops.js?v=11')
 };
 const $=s=>document.querySelector(s);
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
@@ -40,19 +40,19 @@ function buildMenu(){
   const sp=$('#spine');sp.innerHTML='';
   CENTURIES.forEach(c=>{
     const li=document.createElement('li');if(c.rooms.length)li.className='built';
-    li.innerHTML=`<div class="pn">${c.dates}</div>`;
+    li.innerHTML=`<div class=\"pn\">${c.dates}</div>`;
     if(c.rooms.length){
       c.rooms.forEach(id=>{
         const r=ROOM_INFO[id];
         const row=document.createElement('div');row.className='rm';row.setAttribute('role','button');row.tabIndex=0;
-        row.innerHTML=`<div class="tx">${r.name}, ${r.place} · ${r.date}</div>`;
+        row.innerHTML=`<div class=\"tx\">${r.name}, ${r.place} · ${r.date}</div>`;
         const b=document.createElement('button');b.type='button';b.textContent='Enter';
         const go=e=>{e&&e.stopPropagation();enter(id);};
         b.onclick=go; row.onclick=go;
         row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enter(id);}});
         row.appendChild(b);li.appendChild(row);
       });
-    } else li.innerHTML+=`<div class="closed">Not yet rebuilt</div>`;
+    } else li.innerHTML+=`<div class=\"closed\">Not yet rebuilt</div>`;
     ol.appendChild(li);
     const i=document.createElement('i');i.dataset.p=c.id;if(c.rooms.length)i.className='built';sp.appendChild(i);
   });
@@ -67,7 +67,7 @@ const ROOM_INFO={
   sg_bishops:{name:'Catacombs of San Gennaro, Crypt of the Bishops',place:'Naples',date:'5th–6th century',period:'c5'}
 };
 buildMenu();
-fetch('ASSETS.md?v='+V).then(r=>r.text()).then(t=>{ $('#credits').innerHTML='<pre style="white-space:pre-wrap;font:inherit">'+t.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</pre>'; }).catch(()=>{});
+fetch('ASSETS.md?v='+V).then(r=>r.text()).then(t=>{ $('#credits').innerHTML='<pre style=\"white-space:pre-wrap;font:inherit\">'+t.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</pre>'; }).catch(()=>{});
 
 function showMenu(){ $('#menu').classList.add('open'); document.body.classList.remove('playing'); $('#doorlabels').innerHTML=''; }
 $('#exit').onclick=showMenu;
@@ -122,7 +122,7 @@ function armDoors(){(room.doors||[]).forEach(d=>d.armed=Math.hypot(P.x-d.x,P.z-d
 // ---------- plaque (short description of the place; tap to open or close) ----------
 const plq=$('#plaque');
 function setPlaque(pq){ if(!pq){plq.style.display='none';return;} plq.style.display=''; plq.classList.remove('open');
-  plq.innerHTML=`<div class="pt">${pq.title}<span class="pm">About this place</span></div><div class="pb">${pq.text.map(t=>`<p>${t}</p>`).join('')}<p class="src">${pq.source}</p></div>`; }
+  plq.innerHTML=`<div class=\"pt\">${pq.title}<span class=\"pm\">About this place</span></div><div class=\"pb\">${pq.text.map(t=>`<p>${t}</p>`).join('')}<p class=\"src\">${pq.source}</p></div>`; }
 plq.addEventListener('pointerdown',e=>e.stopPropagation());
 plq.addEventListener('click',()=>plq.classList.toggle('open'));
 
