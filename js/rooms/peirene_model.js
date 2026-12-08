@@ -30,6 +30,16 @@ export async function addPeirene(THREE, scene, env) {
 
   // ---------- top surface ----------
   const T = M.top, TH = new Int16Array(topB), tm = maskData(topMask, T.w, T.h);
+  // worn, irregular wall tops: cells on a wall top (more than 0.4 m above a neighbour within 0.3 m) lowered by 0-15 cm per
+  // block of about 1.1 m, as the eroded block tops in the photographs (the survey holds the wall height, not its block edges)
+  {
+    const H0 = TH.slice(), hh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 3; i < T.h - 3; i++) for (let j = 3; j < T.w - 3; j++) {
+      const k = i * T.w + j, h = H0[k]; let mn = h;
+      for (let d = 1; d <= 3; d++) mn = Math.min(mn, H0[k + d], H0[k - d], H0[k + d * T.w], H0[k - d * T.w]);
+      if (h - mn > 40) { const x = T.x0 + j * T.cell, z = T.z0 + i * T.cell; TH[k] = h - Math.round(15 * hh(Math.floor((x + z * 0.7) / 1.1), Math.floor(h / 61))); }
+    }
+  }
   {
     const N = T.w * T.h, pos = new Float32Array(N * 3), uv = new Float32Array(N * 2);
     const AW = M.alb.w * M.alb.cell, AH = M.alb.h * M.alb.cell;
@@ -85,13 +95,20 @@ export async function addPeirene(THREE, scene, env) {
         varying vec3 vWp; varying vec3 vWn; varying vec2 vSn; varying vec3 vSnV;
         float hsh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         // x: joint mask, y: block id hash, zw: bevel slope (along, up)
-        vec4 ashlar(vec2 q) { float row = floor(q.y / 0.61); float ry = fract(q.y / 0.61);
-          float L = 0.95 + 0.55 * hsh(vec2(row, 3.1)); float sx = q.x / L + 0.5 * mod(row, 2.0) + 0.37 * hsh(vec2(row, 7.7));
+        float vn2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hsh(i), hsh(i + vec2(1, 0)), f.x), mix(hsh(i + vec2(0, 1)), hsh(i + vec2(1, 1)), f.x), f.y); }
+        // rough weathered masonry: wavy, uneven courses and joints (reused poros blocks bonded with mortar, Robinson 2011);
+        // above 6.2 m (the terrace behind the facade) small rubble, as in the photographs
+        vec4 ashlar(vec2 q0) { float sc = q0.y > 6.2 ? 0.45 : 1.0; vec2 q = q0 / sc;
+          q.y += 0.07 * (vn2(vec2(q.x * 1.7, floor(q.y / 0.61))) - 0.5); q.x += 0.08 * (vn2(vec2(q.y * 2.3, 5.0)) - 0.5);
+          float row = floor(q.y / 0.61); float ry = fract(q.y / 0.61);
+          float L = (sc < 1.0 ? 0.55 : 0.8) + 0.7 * hsh(vec2(row, 3.1)); float sx = q.x / L + 0.5 * mod(row, 2.0) + 0.37 * hsh(vec2(row, 7.7));
           float bx = fract(sx); vec2 id = vec2(floor(sx), row);
           float jx = min(bx, 1.0 - bx) * L, jy = min(ry, 1.0 - ry) * 0.61; float j = min(jx, jy);
           float bw = 0.045; vec2 bev = vec2(jx < bw ? (bx < 0.5 ? -1.0 : 1.0) * (1.0 - jx / bw) : 0.0, jy < bw ? (ry < 0.5 ? -1.0 : 1.0) * (1.0 - jy / bw) : 0.0);
           bev += (vec2(hsh(id + 1.7), hsh(id + 4.3)) - 0.5) * 0.12;
-          return vec4(smoothstep(0.006, 0.022, j), hsh(id), bev); }
+          float jw = 0.006 + 0.03 * vn2(q * 3.0 + id);   // uneven, eroded joints
+          return vec4(smoothstep(jw, jw + 0.02, j), hsh(id), bev); }
         vec2 wW(vec3 n) { vec2 w = pow(abs(n.xz) + 1e-4, vec2(6.0)); return w / (w.x + w.y); }`)
         .replace('#include <map_fragment>', `
           vec3 fN = normalize(cross(dFdx(vWp), dFdy(vWp)));
@@ -104,11 +121,17 @@ export async function addPeirene(THREE, scene, env) {
           vec3 sA = texture2D(bD, qa / 1.3 + A1.y * 3.7).rgb, sB = texture2D(bD, qb / 1.3 + A2.y * 3.7).rgb;
           float jm = A1.x * ww.x + A2.x * ww.y, idh = A1.y * ww.x + A2.y * ww.y;
           float sl = dot(sA * ww.x + sB * ww.y, vec3(0.333));
-          vec3 buff = vec3(0.40, 0.33, 0.23);
+          vec3 buff = vec3(0.62, 0.43, 0.25);
           vec3 tl = vec3(dot(tint, vec3(0.333))) * vec3(1.10, 1.0, 0.82);
           float tlum = dot(tint, vec3(0.333));
-          vec3 face = (0.45 + 1.1 * sl) * buff * clamp(tlum / 0.2, 0.8, 1.3) * (0.78 + 0.4 * idh);
-          face *= mix(0.42, 1.0, jm);
+          vec3 face = (0.45 + 1.1 * sl) * buff * clamp(tlum / 0.2, 0.95, 1.3) * (0.78 + 0.4 * idh);
+          face *= mix(0.38, 1.0, jm);
+          // weathering as on the facade: uneven colour, rain streaks, grime low down, bleached patches
+          { float stk = vn2(vec2((vWp.x + vWp.z) * 3.1, vWp.y * 0.35)) * vn2(vec2((vWp.x - vWp.z) * 7.3, vWp.y * 0.8 + 3.0));
+            float ptc = vn2(vec2(vWp.x + vWp.z, vWp.y) * 0.7 + 11.0), grime = smoothstep(2.6, 1.2, vWp.y);
+            face *= 1.0 - 0.35 * smoothstep(0.25, 0.6, stk);
+            face = mix(face, face * vec3(0.80, 0.74, 0.64), 0.5 * smoothstep(0.45, 0.8, ptc) + 0.3 * grime);
+            face = mix(face, vec3(dot(face, vec3(0.4))) * vec3(1.06, 1.02, 0.94), 0.35 * smoothstep(0.6, 0.85, vn2(vec2(vWp.x + vWp.z, vWp.y) * 1.3 + 5.0))); }
           // level ground: survey colour at 0.4 m decides stone or earth; detail from the CC0 textures
           vec3 sc = texture2D(map, vMapUv, 3.0).rgb; float lum = dot(sc, vec3(0.333));
           vec2 g = vWp.xz;
@@ -185,7 +208,20 @@ export async function addPeirene(THREE, scene, env) {
     const HC = { x: -4.0, chord: 0.68, proj: 0.17, y0: 2.4, y1: 5.0, face: 10.18 };
     FJ.blocks.forEach((b, k) => { let zf = b[4];
       if (b[1] > HC.x - 0.6 && b[0] < HC.x + 0.6 && b[3] > HC.y0 && b[2] < HC.y1) zf = HC.face;
-      box(b[0], b[1], b[2], b[3], zf, warm([b[5], b[6], b[7]]), k); });
+      const col = warm([b[5], b[6], b[7]]);
+      if (b[2] <= 5.2) { box(b[0], b[1], b[2], b[3], zf, col, k); return; }
+      // upper storey: true rubble - each surveyed block's place filled with irregular stones of mixed size (1-2 rows,
+      // 1-3 stones per row, 0.25-0.9 m); the stones themselves are not surveyed
+      const rows = hs(k, 0.7) < 0.55 ? 2 : 1; let yy = b[2];
+      for (let r = 0; r < rows; r++) {
+        const yh = r === rows - 1 ? b[3] : b[2] + (b[3] - b[2]) * (0.35 + 0.3 * hs(k, r + 1.9));
+        let xx = b[0]; let n = 0;
+        while (xx < b[1] - 0.05) {
+          const w = Math.min(b[1] - xx, 0.25 + 0.65 * hs(k * 7 + r, n + 0.3)); const x2 = (b[1] - xx - w < 0.2) ? b[1] : xx + w;
+          box(xx, x2, yy, yh, zf, col, k * 31 + r * 7 + n + 1000); xx = x2; n++;
+        }
+        yy = yh;
+      } });
     curW = [0.5, 0];
     // voussoir arches: nine voussoirs with radial joints on the measured intrados, extrados 0.5 m out
     const A = FJ.arch, NV = 9;
@@ -279,8 +315,11 @@ export async function addPeirene(THREE, scene, env) {
     sh.lineTo(ch / 2, 0);
     const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.015, bevelSegments: 2, curveSegments: 24 });
     g.rotateX(-Math.PI / 2);   // extrude upward; the shape's +y (the bulge) now faces -z, the court
-    const u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) / 1.0, u.getY(k) / 1.0);
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: lD, normalMap: lN, normalScale: new THREE.Vector2(1.3, 1.3), color: new THREE.Color(1.0, 0.80, 0.56), roughness: 0.95, metalness: 0 }));
+    g.computeVertexNormals();
+    const pp = g.attributes.position, cc = new Float32Array(pp.count * 3);
+    for (let k = 0; k < pp.count; k++) { const t = Math.min(1, Math.abs(pp.getX(k)) / (ch / 2)), f = 0.45 + 0.55 * Math.sqrt(1 - t * t); cc[k * 3] = f; cc[k * 3 + 1] = f; cc[k * 3 + 2] = f; }
+    g.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: lD, normalMap: lN, normalScale: new THREE.Vector2(1.3, 1.3), color: new THREE.Color(1.0, 0.82, 0.60), vertexColors: true, roughness: 0.95, metalness: 0 }));
     m.position.set(-4.0, y0, 10.18 + 0.005); m.castShadow = m.receiveShadow = true; grp.add(m);
   }
 

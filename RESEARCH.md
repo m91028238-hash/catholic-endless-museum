@@ -399,3 +399,9 @@ The survey now fixes positions and heights only; nothing of it is drawn as a sof
 
 ## Fountain of Peirene v25 (Dec 2026)
 - **Wedges, properly.** The grey wedges seen through the openings were the 30 m terrain model passing through the back of the 4 m chambers (outside light showing inside). The dark chambers now end 0.9 m behind the wall (about 2.5 m from the facade face), so only darkness shows through the openings. **The chambers' real depth (Hill: long grottoes under the rock) is therefore not represented beyond 2.5 m**; it reads the same from the court.
+
+## Fountain of Peirene v26 (Dec 2026)
+- **Quadrangle parapet and walls.** Rough weathered masonry instead of regular ashlar: wavy, uneven courses and eroded joints of varying width (Robinson 2011: reused poros blocks bonded with mortar), blocks 0.8-1.5 m, and the same weathering as the facade (streaks, grime low down, bleached patches), in the warm buff of the photographs (by eye). Wall tops are worn: cells on a wall top are lowered 0-15 cm per block of about 1.1 m; the survey holds the wall heights, not the block edges. **Plants were not added in this pass.**
+- **Behind the facade top.** The smooth survey wall face of the terrace (above 6.2 m) is drawn as small rubble (stones about 0.25-0.8 m), as in the photographs; its shape is still the survey's.
+- **Half-column.** Smooth normals and sky-lit shading across the curve, so its roundness reads in the shade of the facade. Its profile stays the surveyed one (0.68 m chord, 0.17 m projection): **a full half-column of that width would project 0.34 m, which the survey does not show**, so it is drawn worn back as it survives.
+- **Upper storey.** Each surveyed block's place above 5.2 m is filled with irregular rubble stones of mixed size (1-2 rows, stones 0.25-0.9 m wide), with uneven faces, gaps and broken tops. Where stone stands comes from the survey; the stones themselves are not surveyed.
