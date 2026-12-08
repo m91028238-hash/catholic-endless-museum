@@ -40,7 +40,7 @@ export async function addPeirene(THREE, scene, env) {
     }
     const ok = k => tm[k * 4] > 127, idx = [];
     // the facade itself (z 9.55-11.65 above the court) is modelled in blocks below, so the survey surface is not drawn there
-    const fz = k => { const z = pos[k * 3 + 2], x = pos[k * 3]; const y = pos[k * 3 + 1]; if (z > 10.15 && z < 15.7 && y > 2.6 && FJ.arch.c.some(c => Math.abs(x - c) < 0.98)) return true; return z > 9.55 && z < 11.65 && pos[k * 3 + 1] > 2.95; };
+    const fz = k => { const z = pos[k * 3 + 2], x = pos[k * 3]; const y = pos[k * 3 + 1]; if (z > 10.15 && z < 15.7 && y > 2.6 && y < 4.9 && FJ.arch.c.some(c => Math.abs(x - c) < 0.98)) return true; return z > 9.55 && z < 11.65 && pos[k * 3 + 1] > 2.95; };
     for (let i = 0; i < T.h - 1; i++) for (let j = 0; j < T.w - 1; j++) {
       const a = i * T.w + j, b = a + 1, c = a + T.w, d = c + 1;
       if (ok(a) && ok(b) && ok(c) && ok(d) && !(fz(a) || fz(b) || fz(c) || fz(d))) idx.push(a, c, b, b, c, d);
@@ -140,16 +140,24 @@ export async function addPeirene(THREE, scene, env) {
   // centres 2.36 m apart, span 1.32 m, sill 2.82 m, springing 4.06 m, crown 4.66 m; courses 0.61 m (Hill's poros blocks);
   // the exact joint places are not resolved by the survey.
   {
-    const P = [], N = [], U = [], C = [];
+    const P = [], N = [], U = [], C = [], WA = []; let curW = [0, 0];
     const quad = (a, b, c, d, n, ua, ub, uc, ud, col) => {
-      for (const [p, u] of [[a, ua], [b, ub], [c, uc], [a, ua], [c, uc], [d, ud]]) { P.push(...p); N.push(...n); U.push(...u); C.push(...col); }
+      for (const [p, u] of [[a, ua], [b, ub], [c, uc], [a, ua], [c, uc], [d, ud]]) { P.push(...p); N.push(...n); U.push(...u); C.push(...col); WA.push(...curW); }
     };
     const hs = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
     const warm = c => { const l = (c[0] + c[1] + c[2]) / 3, d = q => Math.pow(Math.min(1, (l + (q - l) * 0.85) * 0.97), 2.2); return [d(c[0]), d(c[1]), d(c[2] * 0.97)]; };   // survey colour, desaturated as in the photographs
-    const ZB = 11.6, J = 0.009, E = 0.03;
+    const ZB = 11.6; let J = 0.009, E = 0.03;
     // box with a chamfered front (z = zf, facing the court, -z) and a full-size body set back behind the joint
     const box = (x0, x1, y0, y1, zf, col, k) => {
-      const o = [hs(k, 1.3) * 3, hs(k, 2.7) * 3], s = 1 / 1.3;
+      const rub = y0 > 5.2;
+      curW = [hs(k, 9.1), rub ? 1 : 0];
+      E = 0.02 + 0.06 * hs(k, 5.3); J = 0.009;
+      if (rub) {   // upper storey: rough rubble as in the photographs (sizes, faces and broken tops irregular; their exact stones not surveyed)
+        J = 0.02 + 0.05 * hs(k, 6.1); E = 0.05 + 0.08 * hs(k, 6.7);
+        zf += (hs(k, 7.3) - 0.5) * 0.14; y1 -= 0.22 * hs(k, 8.9) * hs(k, 3.3);
+        x0 += 0.06 * hs(k, 4.4); x1 -= 0.06 * hs(k, 5.5); col = col.map(v => v * (0.8 + 0.25 * hs(k, 2.2)));
+      }
+      const o = [hs(k, 1.3) * 3, hs(k, 2.7) * 3], s = 1 / (rub ? 0.9 : 1.3);
       const uf = (x, y) => [x * s + o[0], y * s + o[1]];
       const a0 = x0 + J, a1 = x1 - J, b0 = y0 + J, b1 = y1 - J;
       const dk = col.map(v => v * 0.55);
@@ -174,7 +182,11 @@ export async function addPeirene(THREE, scene, env) {
       quad([x1, y1, zj], [x1, y0, zj], [x1, y0, ZB], [x1, y1, ZB], [1, 0, 0], [zj * s, y1 * s + o[1]], [zj * s, y0 * s + o[1]], [ZB * s, y0 * s + o[1]], [ZB * s, y1 * s + o[1]], col);
       quad([x0, y0, zj], [x1, y0, zj], [x1, y0, ZB], [x0, y0, ZB], [0, -1, 0], [x0 * s, zj * s], [x1 * s, zj * s], [x1 * s, ZB * s], [x0 * s, ZB * s], col);
     };
-    FJ.blocks.forEach((b, k) => box(b[0], b[1], b[2], b[3], b[4], warm([b[5], b[6], b[7]]), k));
+    const HC = { x: -4.0, chord: 0.68, proj: 0.17, y0: 2.4, y1: 5.0, face: 10.18 };
+    FJ.blocks.forEach((b, k) => { let zf = b[4];
+      if (b[1] > HC.x - 0.6 && b[0] < HC.x + 0.6 && b[3] > HC.y0 && b[2] < HC.y1) zf = HC.face;
+      box(b[0], b[1], b[2], b[3], zf, warm([b[5], b[6], b[7]]), k); });
+    curW = [0.5, 0];
     // voussoir arches: nine voussoirs with radial joints on the measured intrados, extrados 0.5 m out
     const A = FJ.arch, NV = 9;
     FJ.vous.forEach(([ac, zf, frac, r, g, b], ai) => {
@@ -206,7 +218,13 @@ export async function addPeirene(THREE, scene, env) {
       { const xa = ac - 1.18, xb = ac + 1.18, ya = A.cr + 0.05, yb = A.cr + A.vd + 0.2, z3 = zf + 0.3;
         quad([xa, ya, z3], [xb, ya, z3], [xb, yb, z3], [xa, yb, z3], [0, 0, -1], [xa * s, ya * s], [xb * s, ya * s], [xb * s, yb * s], [xa * s, yb * s], dk); }
       // the dark chamber behind each opening, 1.94 m wide (Hill: chambers 1.91-1.965 m, walls 0.445 m); the survey does not reach inside
-      const d0 = zf + 0.04, d1 = ZB + 4.0, xl = ac - 0.97, xr = ac + 0.97, yl = A.sill, yh = A.cr + 0.05, ch = [0.012, 0.011, 0.01];
+      { const tl = ac - A.hs, tr = ac + A.hs, c2 = [0.012, 0.011, 0.01];
+        quad([tl, A.sill, zf + 0.04], [tl, A.sill, ZB], [tl, A.spr, ZB], [tl, A.spr, zf + 0.04], [1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], c2);
+        quad([tr, A.sill, ZB], [tr, A.sill, zf + 0.04], [tr, A.spr, zf + 0.04], [tr, A.spr, ZB], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], c2);
+        quad([tl - 0.01, A.sill + 0.006, ZB], [tl - 0.01, A.sill + 0.006, zf + 0.04], [tr + 0.01, A.sill + 0.006, zf + 0.04], [tr + 0.01, A.sill + 0.006, ZB], [0, 1, 0], [0, 0], [1, 0], [1, 1], [0, 1], c2);
+        quad([ac - 0.97, A.sill, ZB], [tl, A.sill, ZB], [tl, A.cr + 0.05, ZB], [ac - 0.97, A.cr + 0.05, ZB], [0, 0, 1], [0, 0], [1, 0], [1, 1], [0, 1], c2);
+        quad([tr, A.sill, ZB], [ac + 0.97, A.sill, ZB], [ac + 0.97, A.cr + 0.05, ZB], [tr, A.cr + 0.05, ZB], [0, 0, 1], [0, 0], [1, 0], [1, 1], [0, 1], c2); }
+      const d0 = ZB, d1 = ZB + 4.0, xl = ac - 0.97, xr = ac + 0.97, yl = A.sill, yh = A.cr + 0.05, ch = [0.012, 0.011, 0.01];
       quad([xl, yl, d1], [xr, yl, d1], [xr, yh, d1], [xl, yh, d1], [0, 0, -1], [0, 0], [1, 0], [1, 1], [0, 1], ch);
       quad([xl, yl, d0], [xl, yl, d1], [xl, yh, d1], [xl, yh, d0], [1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], ch.map(v => v * 1.6));
       quad([xr, yl, d1], [xr, yl, d0], [xr, yh, d0], [xr, yh, d1], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], ch.map(v => v * 1.6));
@@ -221,15 +239,49 @@ export async function addPeirene(THREE, scene, env) {
     });
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.setAttribute('wa', new THREE.Float32BufferAttribute(WA, 2));
     const mat = new THREE.MeshStandardMaterial({ map: lD, normalMap: lN, normalScale: new THREE.Vector2(1.2, 1.2), vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+    // weathering (by eye from research/c1/ref/peirene): CC0 worn rock grain over the limestone, uneven colour per block,
+    // rain streaks running down from the courses, darker grime low down and in the rubble, pale bleached patches
     mat.onBeforeCompile = sh => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        diffuseColor.rgb = diffuseColor.rgb / max(0.001, dot(texture2D(map, vMapUv, 6.0).rgb, vec3(0.333)));`)
+      sh.uniforms.wD = { value: bD }; sh.uniforms.wN = { value: bN };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 wa; varying vec2 vWa; varying vec3 vFp;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWa = wa; vFp = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        uniform sampler2D wD; uniform sampler2D wN; varying vec2 vWa; varying vec3 vFp;
+        float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb = diffuseColor.rgb / max(0.001, dot(texture2D(map, vMapUv, 6.0).rgb, vec3(0.333)));
+        { vec3 w = texture2D(wD, vMapUv * 0.8 + vWa.x * 5.0).rgb; float wl = dot(w, vec3(0.333));
+          diffuseColor.rgb *= mix(1.0, wl / 0.42, 0.55);
+          diffuseColor.rgb *= 0.78 + 0.44 * vWa.x;
+          float streak = vn(vec2(vFp.x * 3.1, vFp.y * 0.35)) * vn(vec2(vFp.x * 7.3, vFp.y * 0.8 + 3.0));
+          float ptc = vn(vFp.xy * 0.7 + 11.0), grime = smoothstep(3.6, 2.4, vFp.y);
+          diffuseColor.rgb *= 1.0 - 0.38 * smoothstep(0.25, 0.6, streak);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.72, 0.62), 0.5 * smoothstep(0.45, 0.8, ptc) + 0.35 * grime + 0.3 * vWa.y);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.4))) * vec3(1.05, 1.02, 0.95), 0.4 * smoothstep(0.6, 0.85, vn(vFp.xy * 1.3 + 5.0))); }`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 dn = texture2D(wN, vMapUv * 0.8 + vWa.x * 5.0).xyz * 2.0 - 1.0; normal = normalize(normal + (0.5 + 0.6 * vWa.y) * vec3(dn.xy, 0.0)); }`)
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
         if (vColor.r < 0.03) gl_FragColor.rgb = vColor.rgb * 1.5;`);
     };
     const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; mesh.receiveShadow = true; grp.add(mesh);
+  }
+
+  // ---------- the surviving Doric half-column on the pier at x -4.0 m (Hill: effaced Doric half-columns on the Roman piers).
+  // Size from the survey: chord 0.68 m, surviving projection 0.17 m, from 2.4 m to 5.0 m; worn back, so no flutes or capital survive.
+  {
+    const ch = 0.68, pr = 0.17, R = (ch * ch / 4 + pr * pr) / (2 * pr), al = Math.asin(ch / 2 / R), y0 = 2.4, y1 = 5.0;
+    const sh = new THREE.Shape(); sh.moveTo(-ch / 2, 0);
+    for (let i = 0; i <= 24; i++) { const t = -al + 2 * al * i / 24; sh.lineTo(R * Math.sin(t), R * Math.cos(t) - (R - pr)); }
+    sh.lineTo(ch / 2, 0);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.015, bevelSegments: 2, curveSegments: 24 });
+    g.rotateX(-Math.PI / 2);   // extrude upward; the shape's +y (the bulge) now faces -z, the court
+    const u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) / 1.0, u.getY(k) / 1.0);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: lD, normalMap: lN, normalScale: new THREE.Vector2(1.3, 1.3), color: new THREE.Color(1.0, 0.80, 0.56), roughness: 0.95, metalness: 0 }));
+    m.position.set(-4.0, y0, 10.18 + 0.005); m.castShadow = m.receiveShadow = true; grp.add(m);
   }
 
   // ---------- the two free-standing column shafts in front of the central chambers, measured from the survey

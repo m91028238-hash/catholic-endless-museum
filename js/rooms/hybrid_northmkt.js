@@ -8,9 +8,9 @@
 //  - distance: real terrain (Terrarium/SRTM elevation) around the site, incl. Acrocorinth and the Gulf;
 //  - sky: Poly Haven kloofendal_43d_clear_puresky (CC0), sun matched to it.
 // The scan mesh itself is not drawn; it is the measured source for everything above.
-import { scanRoom } from './scan.js?v=23';
-import { addApollo } from './apollo_model.js?v=23';
-import { addPeirene } from './peirene_model.js?v=23';
+import { scanRoom } from './scan.js?v=24';
+import { addApollo } from './apollo_model.js?v=24';
+import { addPeirene } from './peirene_model.js?v=24';
 
 export function hybridNorthMarket(mode) {
   return {
@@ -39,7 +39,7 @@ export function hybridNorthMarket(mode) {
       const scanRoot = scene.children.find(o => !before.has(o));
 
       const base = new URL('../../assets/nm14/', import.meta.url).href;
-      const V = '?v=23';
+      const V = '?v=24';
       const base15 = new URL('../../assets/nm15/', import.meta.url).href;
       const base16 = new URL('../../assets/nm16/', import.meta.url).href;
       const base17 = new URL('../../assets/nm17/', import.meta.url).href;

@@ -81,3 +81,6 @@ North Market (v14) modelling sources:
 ## Fountain of Peirene v23 additions
 - Facade blocks, arches and sharpened survey surface (assets/pe23): derived from the same CyArk/vashar survey (CC BY 4.0); block depths and colours are the survey's medians.
 - Court ground: Poly Haven rocks_ground_02 (CC0) and worn_rock_natural_01 (CC0), shared with Apollo; facade block grain ambientCG Rock019 (CC0).
+
+## Fountain of Peirene v24 additions
+- Facade weathering grain and half-column stone: Poly Haven worn_rock_natural_01 (CC0) and ambientCG Rock019 (CC0), both already in the repo.
