@@ -8,8 +8,9 @@
 //  - distance: real terrain (Terrarium/SRTM elevation) around the site, incl. Acrocorinth and the Gulf;
 //  - sky: Poly Haven kloofendal_43d_clear_puresky (CC0), sun matched to it.
 // The scan mesh itself is not drawn; it is the measured source for everything above.
-import { scanRoom } from './scan.js?v=21';
-import { addApollo } from './apollo_model.js?v=21';
+import { scanRoom } from './scan.js?v=22';
+import { addApollo } from './apollo_model.js?v=22';
+import { addPeirene } from './peirene_model.js?v=22';
 
 export function hybridNorthMarket(mode) {
   return {
@@ -38,7 +39,7 @@ export function hybridNorthMarket(mode) {
       const scanRoot = scene.children.find(o => !before.has(o));
 
       const base = new URL('../../assets/nm14/', import.meta.url).href;
-      const V = '?v=21';
+      const V = '?v=22';
       const base15 = new URL('../../assets/nm15/', import.meta.url).href;
       const base16 = new URL('../../assets/nm16/', import.meta.url).href;
       const base17 = new URL('../../assets/nm17/', import.meta.url).href;
@@ -433,6 +434,28 @@ export function hybridNorthMarket(mode) {
         }
         if (moved) { fg.attributes.position.needsUpdate = true; fg.computeVertexNormals(); }
       }
+      // ---------- Fountain of Peirene (v22): in its own room only; placed at the OpenStreetMap 'Pirene fountain' way,
+      // its facade facing north 18 deg west (Robinson 2011: principal axis about 18 deg west of north)
+      let PE = null; const PT = { x: 109.35, y: -3.2, z: -86.2, r: Math.PI / 2 - 0.035 };
+      if (mode === 'peirene') {
+        PE = await addPeirene(THREE, scene, { V, maxAniso, limeDiff, limeNor });
+        PE.group.position.set(PT.x, PT.y, PT.z); PE.group.rotation.y = PT.r; scene.add(PE.group);
+        // the 30 m elevation model cannot hold the sunken court: within 25 m of the surveyed area it is kept below the lowest
+        // surveyed ground within 6 m, and over the next 15 m it eases back to the terrain model
+        const E = PE.ext, cP = Math.cos(PT.r), sP = Math.sin(PT.r); let moved = 0;
+        for (let k = 0; k < fp.length / 3; k++) {
+          const px = fp[k * 3] - PT.x, pz = fp[k * 3 + 2] - PT.z, lx = px * cP - pz * sP, lz = px * sP + pz * cP;
+          const j = Math.floor((lx - E.x0) / E.cell), i = Math.floor((lz - E.z0) / E.cell);
+          if (i < 0 || j < 0 || i >= E.h || j >= E.w) continue;
+          let e = 1e9; const d = E.D[i * E.w + j];
+          for (let di = -6; di <= 6; di++) for (let dj = -6; dj <= 6; dj++) { const ii = i + di, jj = j + dj;
+            if (ii >= 0 && jj >= 0 && ii < E.h && jj < E.w) e = Math.min(e, E.H[ii * E.w + jj]); }
+          e += PT.y;
+                    const t2 = Math.min(1, Math.max(0, (d - 25) / 15)), w2 = t2 * t2 * (3 - 2 * t2);
+          fp[k * 3 + 1] = Math.min(fp[k * 3 + 1], e - 0.4) * (1 - w2) + fp[k * 3 + 1] * w2; moved++;
+        }
+        if (moved) { fg.attributes.position.needsUpdate = true; fg.computeVertexNormals(); }
+      }
       const plantData = (() => { const a = new Float32Array(plantsBin), b = AP.plants, c = new Float32Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; })();
       const nP = plantData.length / 7;
       const kinds = [
@@ -644,6 +667,40 @@ export function hybridNorthMarket(mode) {
         }
       }
 
+      if (mode === 'peirene') {
+        // ---------- Fountain of Peirene room: walk on the surveyed ground of the court ----------
+        const cr = Math.cos(PT.r), sr = Math.sin(PT.r);
+        const toW = (x, z) => ({ x: x * cr + z * sr + PT.x, z: -x * sr + z * cr + PT.z });
+        const toL = (x, z) => { const px = x - PT.x, pz = z - PT.z; return { x: px * cr - pz * sr, z: px * sr + pz * cr }; };
+        const W = PE.walk;
+        const cell = (x, z) => { const l = toL(x, z); const j = Math.floor((l.x - W.x0) / W.cell), i = Math.floor((l.z - W.z0) / W.cell);
+          if (i < 0 || j < 0 || i >= W.h || j >= W.w) return null; const h = W.H[i * W.w + j]; return Number.isNaN(h) ? null : h + PT.y; };
+        const sp = toW(-1.5, -5.0), tg = toW(-1.5, 10.0), yawW = Math.atan2(-(tg.x - sp.x), -(tg.z - sp.z));
+        const dN = toW(-14.12, 3.41), dA = toW(-6.0, -3.0);
+        room.spawn = { x: sp.x, z: sp.z, yaw: yawW, pitch: 0.1 };
+        room.doors = [
+          { x: dN.x, z: dN.z, r: 1.4, lx: dN.x, lz: dN.z, label: "On to: the North Market", sub: "Corinth", to: "cor_northmkt" },
+          { x: dA.x, z: dA.z, r: 1.3, lx: dA.x, lz: dA.z, label: "Back: Temple of Apollo", to: "cor_apollo" }
+        ];
+        room.spots = [{ x: sp.x, z: sp.z, r: 30, title: "Fountain of Peirene: Roman courtyard and arched spring chambers" }];
+        room.defaultNote = "Fountain of Peirene, Ancient Corinth";
+        room.plaque = {
+          title: "Fountain of Peirene, Ancient Corinth",
+          text: [
+            "The principal fountain of ancient Corinth, fed by a spring under the terrace of the forum. Water gathered in reservoirs behind six arched chambers, from which it was drawn at the facade. In Roman times the front was rebuilt as a two-storey arcade, and the court in front was given a sunken basin; the three great apses were added in the 2nd century AD.",
+            "It stood at the head of the Lechaion Road, beside the forum where St Paul was brought before the proconsul Gallio during his eighteen months in Corinth (Acts 18).",
+            "Everything here follows a measured survey of the fountain as it is now: the facade, the court, the basin and the apses where they stand today."
+          ],
+          source: "Survey: CyArk dataset, Fountain of Peirene, model published by vashar (Sketchfab, CC BY 4.0), resampled for every surface. History: B.H. Hill, Corinth I.6, The Springs: Peirene, Sacred Spring, Glauke (ASCSA, 1964); B.A. Robinson, Histories of Peirene (ASCSA, 2011). Terrain: Terrarium/SRTM elevation (open data). Imagery: contains modified Copernicus Sentinel-2 data (13 Nov 2025). Acrocorinth surface: Walker & Marshall 2023, Pleiades point cloud, OpenTopography (CC BY 4.0). Temple of Apollo: survey by jamesherbst (CC BY 4.0). Village footprints: Microsoft Global ML Building Footprints and OpenStreetMap (ODbL). Wall stone: ambientCG Rock019 (CC0). Plants, textures and sky: Poly Haven (CC0)."
+        };
+        let curF = cell(sp.x, sp.z) ?? 0;
+        room.walk = (x, z) => { const f = cell(x, z); if (f === null || Math.abs(f - curF) > 0.7) return false; curF = f; return true; };
+        room.floorAt = (x, z) => { const f = cell(x, z); return f === null ? curF : f; };
+        room.snap = (x, z) => { const f = cell(x, z); if (f !== null) curF = f; return curF; };
+        room.reset = () => { curF = cell(sp.x, sp.z) ?? 0; };
+        for (const d of room.doors) d.ly = (cell(d.x, d.z) ?? curF) + 2.35;
+        for (const s of room.spots) s.y = (cell(s.x, s.z) ?? curF) + 2;
+      }
       if (mode === 'apollo') {
         // ---------- Temple of Apollo room: walk on the modelled temple platform ----------
         const TX = 48.4, TY = 5.6, TZ = 11.7, cr = Math.cos(1.054), sr = Math.sin(1.054);

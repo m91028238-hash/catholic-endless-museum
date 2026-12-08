@@ -64,13 +64,19 @@ export async function addApollo(THREE, scene, env) {
   const bedD1 = bedD.clone(); bedD1.needsUpdate = true; bedD1.channel = 1;
   const stylMat = new THREE.MeshStandardMaterial({ map: bedD1, normalMap: bedN1, normalScale: new THREE.Vector2(1.4, 1.4), color: new THREE.Color(0.80, 0.78, 0.72), vertexColors: true, roughness: 0.93, metalness: 0 });
   stylMat.onBeforeCompile = s => {
-    s.uniforms.wx = { value: lDif };
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D wx;')
+    s.uniforms.wx = { value: lDif }; s.uniforms.wn = { value: lNor };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vSide;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSide = 1.0 - smoothstep(0.5, 0.8, abs(normal.y));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D wx; uniform sampler2D wn; varying float vSide;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 rn = texture2D(wn, vMapUv * 0.55).xyz * 2.0 - 1.0; normal = normalize(normal + vSide * 0.9 * vec3(rn.x, rn.y, 0.0)); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.333))), diffuseColor.rgb, 0.35) * 1.12;
-        float wv = dot(texture2D(wx, vMapUv * 0.37).rgb, vec3(0.333)); diffuseColor.rgb *= 0.74 + 0.4 * wv / 0.72;`);
+        float wv = dot(texture2D(wx, vMapUv * 0.37).rgb, vec3(0.333)); diffuseColor.rgb *= 0.74 + 0.4 * wv / 0.72;
+        // faces: weathered poros - Rock019 bedding and pitting, darker grey-buff weathering crust, as on the real steps
+        vec3 rk = texture2D(wx, vMapUv * 0.55).rgb; float rl = dot(rk, vec3(0.333)) / 0.72;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.55 + 0.6 * rl) * vec3(1.04, 0.98, 0.88), vSide);`);
   };
-  const archMat = stoneMat(null, new THREE.Color(toLin(ac[0]) * 1.15, toLin(ac[1]) * 1.15, toLin(ac[2]) * 1.15));
+  const archMat = stoneMat(bedD1, new THREE.Color(1.10, 1.0, 0.92), 0.5, 1.5);   // warm buff poros, as in photos of the architrave
 
   // ---------- boxes (krepis, stylobate, architrave) with world-metre detail uvs ----------
   const block = (a0, a1, o0, o1, y0, y1, frontLine, mat, chip) => {

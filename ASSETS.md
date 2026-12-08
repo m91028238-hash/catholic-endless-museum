@@ -73,3 +73,7 @@ North Market (v14) modelling sources:
 
 ## Temple of Apollo v21 additions
 - Bedrock and porous column stone: Poly Haven worn_rock_natural_01 (CC0). Soil: Poly Haven rocks_ground_02 (CC0). Loose stone: Poly Haven rock_07 (CC0, shared with North Market).
+
+## Fountain of Peirene v22 additions
+- Fountain geometry and colour (assets/pe22): resampled from the CyArk Fountain of Peirene dataset, model published by vashar (Sketchfab, CC BY 4.0). Dimensions checked against B.H. Hill, Corinth I.6 (ASCSA 1964) and B.A. Robinson, Histories of Peirene (ASCSA 2011).
+- Wall and column stone: Poly Haven worn_rock_natural_01 (CC0, shared with Apollo) and ambientCG Rock019 (CC0, shared with North Market).
