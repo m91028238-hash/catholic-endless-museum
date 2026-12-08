@@ -63,3 +63,6 @@ North Market (v14) modelling sources:
 - Far-terrain imagery: contains modified Copernicus Sentinel-2 data 2025 (S2C_34SFH_20251113, L2A TCI 10 m, via Element 84 Earth Search / AWS open data). Copernicus open licence; attribution in the room's source line.
 - Acrocorinth surface: Walker, R., Marshall, N. (2023). Point clouds derived from satellite imagery, Corinth, Greece, 2022. OpenTopography, https://doi.org/10.5069/G9W957CT, CC BY 4.0 (Pleiades tri-stereo, gridded to 4.6 m and merged with the Terrarium DEM).
 - Block stone: ambientCG Rock019 colour and normal (CC0).
+
+## North Market v19 additions
+- Rubble stones: Poly Haven rock_07 (CC0), decimated to 600 triangles, recoloured to the site limestone.

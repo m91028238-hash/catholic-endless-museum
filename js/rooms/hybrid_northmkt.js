@@ -8,7 +8,7 @@
 //  - distance: real terrain (Terrarium/SRTM elevation) around the site, incl. Acrocorinth and the Gulf;
 //  - sky: Poly Haven kloofendal_43d_clear_puresky (CC0), sun matched to it.
 // The scan mesh itself is not drawn; it is the measured source for everything above.
-import { scanRoom } from './scan.js?v=18';
+import { scanRoom } from './scan.js?v=19';
 
 export function hybridNorthMarket() {
   return {
@@ -29,7 +29,7 @@ export function hybridNorthMarket() {
             "You stand in the colonnade of the south range. Beside you runs the stone gutter at the colonnade's edge; across it stands the row of shops, their partition walls and piers built of squared blocks, set against the slope of Temple Hill. The corrugated sheets on the ground cover excavated areas today.",
             "Everything here follows a measured survey of the site as it is now: walls only where stone survives, at the height it survives."
           ],
-          source: "Survey: North Market, Corinth, by jamesherbst (Sketchfab, CC BY 4.0). History: Corinth Computer Project (Univ. of Pennsylvania); R.L. Scranton, Corinth I.iii (1951) 180-194. Terrain: Terrarium/SRTM elevation (open data). Temple of Apollo: survey by jamesherbst (CC BY 4.0). Village footprints: Microsoft Global ML Building Footprints and OpenStreetMap (ODbL). Land cover: ESA WorldCover 2021 v200 (CC BY 4.0). Imagery: contains modified Copernicus Sentinel-2 data (13 Nov 2025). Acrocorinth surface: Walker & Marshall 2023, Pleiades point cloud, OpenTopography (CC BY 4.0). Block stone: ambientCG Rock019 (CC0). Plants, textures and sky: Poly Haven (CC0)."
+          source: "Survey: North Market, Corinth, by jamesherbst (Sketchfab, CC BY 4.0). History: Corinth Computer Project (Univ. of Pennsylvania); R.L. Scranton, Corinth I.iii (1951) 180-194. Terrain: Terrarium/SRTM elevation (open data). Temple of Apollo: survey by jamesherbst (CC BY 4.0). Village footprints: Microsoft Global ML Building Footprints and OpenStreetMap (ODbL). Land cover: ESA WorldCover 2021 v200 (CC BY 4.0). Imagery: contains modified Copernicus Sentinel-2 data (13 Nov 2025). Acrocorinth surface: Walker & Marshall 2023, Pleiades point cloud, OpenTopography (CC BY 4.0). Block stone: ambientCG Rock019 (CC0). Rubble: Poly Haven rock_07 (CC0). Plants, textures and sky: Poly Haven (CC0)."
         }
       };
       const before = new Set(scene.children);
@@ -37,11 +37,12 @@ export function hybridNorthMarket() {
       const scanRoot = scene.children.find(o => !before.has(o));
 
       const base = new URL('../../assets/nm14/', import.meta.url).href;
-      const V = '?v=18';
+      const V = '?v=19';
       const base15 = new URL('../../assets/nm15/', import.meta.url).href;
       const base16 = new URL('../../assets/nm16/', import.meta.url).href;
       const base17 = new URL('../../assets/nm17/', import.meta.url).href;
       const base18 = new URL('../../assets/nm18/', import.meta.url).href;
+      const base19 = new URL('../../assets/nm19/', import.meta.url).href;
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
       const texLoader = new THREE.TextureLoader();
       const tex = (f, srgb, rep) => new Promise((res, rej) => texLoader.load(base + f + V, t => {
@@ -65,7 +66,7 @@ export function hybridNorthMarket() {
         tex15('rock_diff.jpg', true, true), tex15('rock_nor.jpg', false, true), tex15('hill_diff.jpg', true, true), tex15('hill_nor.jpg', false, true),
         tex15('plaster_diff.jpg', true, true), tex15('roof_diff.jpg', true, true), tex15('roof_nor.jpg', false, true),
         tex15('grass.png', true, false), tex15('weed.png', true, false), tex15('shrub.png', true, false),
-        bin15('grass.bin'), bin15('weed.bin'), bin15('shrub.bin'), bin17('plants.bin'),
+        bin15('grass.bin'), bin15('weed.bin'), bin15('shrub.bin'), fetch(base19 + 'plants.bin' + V).then(r => r.arrayBuffer()),
         fetch(base18 + 'houses.json' + V).then(r => r.json()), fetch(base18 + 'olives.bin' + V).then(r => r.arrayBuffer())
       ]);
       const tex18 = (f, srgb, rep) => new Promise((res, rej) => texLoader.load(base18 + f + V, t => {
@@ -75,16 +76,27 @@ export function hybridNorthMarket() {
         t.wrapS = t.wrapT = rep ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
         res(t);
       }, undefined, rej));
+      const tex19 = (f, srgb, rep) => new Promise((res, rej) => texLoader.load(base19 + f + V, t => {
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.anisotropy = maxAniso; t.generateMipmaps = true;
+        t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+        t.wrapS = t.wrapT = rep ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+        res(t);
+      }, undefined, rej));
+      const [fillTex, rubDiff, rubNor, rockBin] = await Promise.all([
+        tex19('fill.png', false, false), tex19('rock_diff.jpg', true, true), tex19('rock_nor.jpg', false, true),
+        fetch(base19 + 'rock.bin' + V).then(r => r.arrayBuffer())
+      ]);
       const [s2Tex, demNor, limeDiff, limeNor, farUvBuf] = await Promise.all([
         tex18('far_s2.jpg', true, false), tex18('far_nrm.jpg', false, false), tex18('lime_diff.jpg', true, true), tex18('lime_nor.jpg', false, true),
         fetch(base18 + 'far_uv.bin' + V).then(r => r.arrayBuffer())
       ]);
       const [layout, terrBuf, farMeta, farBuf, albedo, detail, groundNor, stoneNor, ironDiff, sky] = await Promise.all([
-        fetch(base + 'layout.json' + V).then(r => r.json()),
-        fetch(base + 'terrain.bin' + V).then(r => r.arrayBuffer()),
+        fetch(base19 + 'layout.json' + V).then(r => r.json()),
+        fetch(base19 + 'terrain.bin' + V).then(r => r.arrayBuffer()),
         fetch(base18 + 'far.json' + V).then(r => r.json()),
         fetch(base18 + 'far.bin' + V).then(r => r.arrayBuffer()),
-        tex('albedo.jpg', true, false), tex('detail.jpg', false, true), tex('ground_nor.jpg', false, true),
+        tex19('albedo.jpg', true, false), tex('detail.jpg', false, true), tex('ground_nor.jpg', false, true),
         tex('stone_nor.jpg', false, true), tex('iron_diff.jpg', true, true), tex('sky.jpg', true, false)
       ]);
 
@@ -166,11 +178,12 @@ export function hybridNorthMarket() {
       const groundMat = new THREE.MeshStandardMaterial({ map: albedo, normalMap: gNor, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.96, metalness: 0, fog: false });
       groundMat.onBeforeCompile = s => {
         s.uniforms.detailMap = { value: detail };
+        s.uniforms.fillMap = { value: fillTex }; s.uniforms.s2Map = { value: s2Tex };
         s.uniforms.rockMap = { value: rockDiff };
         s.uniforms.rockNorMap = { value: rockNor };
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
           .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed,1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D detailMap; uniform sampler2D rockMap; uniform sampler2D rockNorMap; varying vec3 vWp; varying vec3 vWn; vec3 vRockLift = vec3(0.0);')
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D detailMap; uniform sampler2D rockMap; uniform sampler2D rockNorMap; uniform sampler2D fillMap; uniform sampler2D s2Map; varying vec3 vWp; varying vec3 vWn; vec3 vRockLift = vec3(0.0);')
           .replace('#include <map_fragment>', `#include <map_fragment>
             vec3 an = abs(normalize(vWn)); an = pow(an, vec3(4.0)); an /= (an.x + an.y + an.z);
             float dt = texture2D(detailMap, vWp.xz / 2.4).r * an.y + texture2D(detailMap, vWp.zy / 2.4).g * an.x + texture2D(detailMap, vWp.xy / 2.4).g * an.z;
@@ -182,6 +195,11 @@ export function hybridNorthMarket() {
             float lum = dot(diffuseColor.rgb, vec3(0.333));
             vec3 face = mix(vec3(0.30, 0.21, 0.13), textureLod(map, vMapUv, 5.0).rgb, 0.45);
             diffuseColor.rgb = mix(diffuseColor.rgb, face, steep);
+            // no survey here (outside the scanned footprint): real ground colour from the Sentinel-2 scene, same as the terrain beyond
+            float fw = texture2D(fillMap, vMapUv).r;
+            vec2 g2 = vec2(dot(vec3(vWp.x, vWp.z, 1.0), vec3(2.443001024e-05, -6.712090148e-05, 0.500857143)), dot(vec3(vWp.x, vWp.z, 1.0), vec3(-6.712090148e-05, -2.443001024e-05, 0.499035714)));
+            vec3 s2g = texture2D(s2Map, g2).rgb; s2g = mix(vec3(dot(s2g, vec3(0.2126, 0.7152, 0.0722))), s2g, 0.78);
+            diffuseColor.rgb = mix(diffuseColor.rgb, s2g, fw * 0.9);
             diffuseColor.rgb *= mix(1.0, mix(dt, 0.5 * (dts + dst), steep) * 2.0, 0.9);
             // cut faces of the excavation (vertical scarps behind the shops and round the court): bedded rock, as in the photographs
             float rockF = 1.0 - smoothstep(0.42, 0.68, abs(normalize(vWn).y));
@@ -225,7 +243,7 @@ export function hybridNorthMarket() {
         const sx = sx0 - 0.018, sy = sy0 - 0.012, sz = sz0 - 0.018;
         const hx = sx / 2, hy = sy / 2, hz = sz / 2, rad = Math.min(0.085, hx * 0.4, hy * 0.4, hz * 0.4);
         e.set((rnd() - 0.5) * 0.035, (rnd() - 0.5) * 0.07, (rnd() - 0.5) * 0.035); q.setFromEuler(e);
-        const jx = (rnd() - 0.5) * 0.03, jz = (rnd() - 0.5) * 0.03;
+        const jx = (rnd() - 0.5) * 0.06, jz = (rnd() - 0.5) * 0.06;
         const ou = rnd() * 4, ov = rnd() * 4;
         const shade = 0.82 + rnd() * 0.26, warm = (rnd() - 0.5) * 0.08;   // each block weathered differently
         const cr = toLin(r) * shade * (1 + warm), cg = toLin(g) * shade, cb = toLin(bl) * shade * (1 - warm * 1.2);
@@ -240,7 +258,7 @@ export function hybridNorthMarket() {
           // weathering: the same corner always moves the same way, so faces stay closed
           const hsh = Math.sin((px * 12.9898 + py * 78.233 + pz * 37.719 + bIdx * 0.1731) * 43758.5453);
           const hr = hsh - Math.floor(hsh);
-          if (dl > 1e-6) v.multiplyScalar(1 - (hr * 0.07) / Math.max(0.3, Math.min(hx, hy, hz) * 2));
+          if (dl > 1e-6) v.multiplyScalar(1 - (hr * (py > 0.4 ? 0.13 : 0.07)) / Math.max(0.3, Math.min(hx, hy, hz) * 2));   // worn, chipped top arrises
           else v.addScaledVector(v.clone().normalize(), (hr - 0.5) * 0.012);
           const nx = tn[k * 3], ny = tn[k * 3 + 1], nz = tn[k * 3 + 2];
           let U, Vv;
@@ -268,6 +286,28 @@ export function hybridNorthMarket() {
       const blocks = new THREE.Mesh(bg, stoneMat);
       blocks.castShadow = true; blocks.receiveShadow = true;
       scene.add(blocks);
+
+      const groundAt0 = (x, z) => { const j = Math.max(0, Math.min(W - 1, Math.floor((x - x0) / cell))), i = Math.max(0, Math.min(H - 1, Math.floor((z - z0) / cell))); return T[i * W + j] / 100; };
+      // ---------- loose rubble where the survey shows stone beside the walls: Poly Haven rock_07 (CC0), decimated ----------
+      if (layout.rubble && layout.rubble.length) {
+        const dvr = new DataView(rockBin); const rnv = dvr.getUint32(0, true), rni = dvr.getUint32(4, true);
+        const rg = new THREE.BufferGeometry();
+        rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rockBin, 8, rnv * 3), 3));
+        rg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(rockBin, 8 + rnv * 12, rnv * 3), 3));
+        rg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(rockBin, 8 + rnv * 24, rnv * 2), 2));
+        rg.setIndex(new THREE.BufferAttribute(new Uint32Array(rockBin, 8 + rnv * 32, rni), 1));
+        const rubMat = new THREE.MeshStandardMaterial({ map: rubDiff, normalMap: rubNor, color: 0xffffff, roughness: 0.95, fog: false });
+        // rock_07 is a brown field stone: keep its form and surface detail, take the colour of the site's grey-cream limestone
+        rubMat.onBeforeCompile = s7 => { s7.fragmentShader = s7.fragmentShader.replace('#include <map_fragment>', `vec3 rkc = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= vec3(0.74, 0.71, 0.64) * (0.55 + 1.6 * dot(rkc, vec3(0.333)));`); };
+        const rim = new THREE.InstancedMesh(rg, rubMat, layout.rubble.length);
+        const rm4 = new THREE.Matrix4(), rq = new THREE.Quaternion(), rs3 = new THREE.Vector3(), rp3 = new THREE.Vector3(), re = new THREE.Euler();
+        layout.rubble.forEach(([rx, ry, rz, rsz, rrot], k) => {
+          re.set((Math.sin(k * 3.1) * 0.3), rrot, Math.cos(k * 1.7) * 0.3); rq.setFromEuler(re);
+          rs3.set(rsz, rsz * (0.6 + 0.3 * Math.abs(Math.sin(k * 7.3))), rsz); rp3.set(rx, groundAt0(rx, rz) - rsz * 0.25, rz);   // half-bedded in the ground
+          rm4.compose(rp3, rq, rs3); rim.setMatrixAt(k, rm4);
+        });
+        rim.castShadow = true; rim.receiveShadow = true; scene.add(rim);
+      }
 
       // ---------- corrugated covers lying on the site ----------
       const ironMat = new THREE.MeshStandardMaterial({ map: ironDiff, color: 0x8e9aa8, roughness: 0.42, metalness: 0.5, side: THREE.DoubleSide, fog: false });
@@ -326,7 +366,7 @@ export function hybridNorthMarket() {
             float eB = smoothstep(0.0, 0.03, min(min(vGeo.x, 1.0 - vGeo.x), min(vGeo.y, 1.0 - vGeo.y)));
             vec3 s2c = texture2D(s2Map, vGeo).rgb * mix(1.0, 0.7 + 0.6 * tl, 0.5 * (1.0 - smoothstep(60.0, 250.0, fd)));
             s2c = mix(vec3(dot(s2c, vec3(0.2126, 0.7152, 0.0722))), s2c, 0.78);   // aerial haze over 1-10 km
-            diffuseColor.rgb = mix(diffuseColor.rgb, s2c, eB * smoothstep(20.0, 90.0, fd));
+            diffuseColor.rgb = mix(diffuseColor.rgb, s2c, eB);
             // limestone cliff bands of Acrocorinth (where photographs show cliffs): bedded rock, vertical projection
             vec3 wnF = normalize(cross(dFdx(vFp), dFdy(vFp)));
             vec2 cuv = vec2(dot(vFp.xz, normalize(vec2(-wnF.z, wnF.x) + 1e-4)), vFp.y) / 22.0;
@@ -386,7 +426,7 @@ export function hybridNorthMarket() {
           n2++;
         }
         im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-        im.receiveShadow = true; im.castShadow = kIdx === 2;
+        im.receiveShadow = false; im.castShadow = false;
         im.frustumCulled = false;
         scene.add(im);
       });
