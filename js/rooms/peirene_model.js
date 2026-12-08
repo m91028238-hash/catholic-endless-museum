@@ -100,9 +100,11 @@ export async function addPeirene(THREE, scene, env) {
         // rough weathered masonry: wavy, uneven courses and joints (reused poros blocks bonded with mortar, Robinson 2011);
         // above 6.2 m (the terrace behind the facade) small rubble, as in the photographs
         vec4 ashlar(vec2 q0) { float sc = q0.y > 6.2 ? 0.45 : 1.0; vec2 q = q0 / sc;
-          q.y += 0.07 * (vn2(vec2(q.x * 1.7, floor(q.y / 0.61))) - 0.5); q.x += 0.08 * (vn2(vec2(q.y * 2.3, 5.0)) - 0.5);
+          q.y += 0.16 * (vn2(vec2(q.x * 0.6, 1.0 + floor(q.y / 0.61))) - 0.5) + 0.05 * (vn2(q * 2.1) - 0.5); q.x += 0.1 * (vn2(vec2(q.y * 2.3, 5.0)) - 0.5);
           float row = floor(q.y / 0.61); float ry = fract(q.y / 0.61);
-          float L = (sc < 1.0 ? 0.55 : 0.8) + 0.7 * hsh(vec2(row, 3.1)); float sx = q.x / L + 0.5 * mod(row, 2.0) + 0.37 * hsh(vec2(row, 7.7));
+          // per-block step in the bed joint and occasional split blocks, so the courses do not read as a pattern
+          { float hb = hsh(vec2(floor(q.x / 0.9 + 0.5 * mod(row, 2.0)), row)); ry = fract(ry + 0.12 * (hb - 0.5)); if (hb > 0.78) ry = fract(ry * 2.0); }
+          float L = (sc < 1.0 ? 0.5 : 0.55) + 1.0 * hsh(vec2(row, 3.1)); float sx = q.x / L + 0.5 * mod(row, 2.0) + 0.37 * hsh(vec2(row, 7.7));
           float bx = fract(sx); vec2 id = vec2(floor(sx), row);
           float jx = min(bx, 1.0 - bx) * L, jy = min(ry, 1.0 - ry) * 0.61; float j = min(jx, jy);
           float bw = 0.045; vec2 bev = vec2(jx < bw ? (bx < 0.5 ? -1.0 : 1.0) * (1.0 - jx / bw) : 0.0, jy < bw ? (ry < 0.5 ? -1.0 : 1.0) * (1.0 - jy / bw) : 0.0);
@@ -171,6 +173,31 @@ export async function addPeirene(THREE, scene, env) {
     const warm = c => { const l = (c[0] + c[1] + c[2]) / 3, d = q => Math.pow(Math.min(1, (l + (q - l) * 0.85) * 0.97), 2.2); return [d(c[0]), d(c[1]), d(c[2] * 0.97)]; };   // survey colour, desaturated as in the photographs
     const ZB = 11.6; let J = 0.009, E = 0.03;
     // box with a chamfered front (z = zf, facing the court, -z) and a full-size body set back behind the joint
+    // rubble stone: an irregular polygon (5-8 corners, cut and jittered inside its place), chamfered face, sides back to the core
+    const stone = (x0, x1, y0, y1, zf, col, k) => {
+      curW = [hs(k, 9.1), 1];
+      const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, nC = 5 + Math.floor(hs(k, 1.1) * 4);
+      const g = 0.02 + 0.03 * hs(k, 6.1), E2 = Math.min(0.06, 0.15 * Math.min(w, h));
+      zf += (hs(k, 7.3) - 0.5) * 0.14; col = col.map(v => v * (0.8 + 0.25 * hs(k, 2.2)));
+      const out = [], inn = [];
+      for (let i = 0; i < nC; i++) {
+        const t = (i + 0.5 * hs(k, i + 3.7)) / nC * Math.PI * 2;
+        const c = Math.cos(t), sn = Math.sin(t), sc = 1 / Math.max(Math.abs(c) / (w / 2 - g), Math.abs(sn) / (h / 2 - g));
+        const r = sc * (0.82 + 0.18 * hs(k, i + 8.3));
+        out.push([cx + c * r, cy + sn * r]); inn.push([cx + c * (r - E2 * 1.4), cy + sn * (r - E2 * 1.4)]);
+      }
+      const s2 = 1 / 0.9, o = [hs(k, 1.3) * 3, hs(k, 2.7) * 3], uf = p => [p[0] * s2 + o[0], p[1] * s2 + o[1]];
+      const ctr = [cx, cy];
+      for (let i = 0; i < nC; i++) {
+        const a = inn[i], b = inn[(i + 1) % nC], A2 = out[i], B2 = out[(i + 1) % nC];
+        // face (fan) and chamfer
+        P.push(ctr[0], ctr[1], zf, a[0], a[1], zf, b[0], b[1], zf); for (let q = 0; q < 3; q++) N.push(0, 0, -1);
+        U.push(...uf(ctr), ...uf(a), ...uf(b)); for (let q = 0; q < 3; q++) { C.push(...col); WA.push(...curW); }
+        const dx = B2[0] - A2[0], dy = B2[1] - A2[1], l = Math.hypot(dx, dy) || 1, n = [dy / l, -dx / l];
+        quad([a[0], a[1], zf], [A2[0], A2[1], zf + E2], [B2[0], B2[1], zf + E2], [b[0], b[1], zf], [n[0] * 0.7, n[1] * 0.7, -0.7], uf(a), uf(A2), uf(B2), uf(b), col);
+        quad([A2[0], A2[1], zf + E2], [A2[0], A2[1], ZB], [B2[0], B2[1], ZB], [B2[0], B2[1], zf + E2], [n[0], n[1], 0], [0, zf * s2], [0, ZB * s2], [l * s2, ZB * s2], [l * s2, zf * s2], col.map(v => v * 0.75));
+      }
+    };
     const box = (x0, x1, y0, y1, zf, col, k) => {
       const rub = y0 > 5.2;
       curW = [hs(k, 9.1), rub ? 1 : 0];
@@ -221,7 +248,7 @@ export async function addPeirene(THREE, scene, env) {
         let xx = b[0]; let n = 0;
         while (xx < b[1] - 0.05) {
           const w = Math.min(b[1] - xx, 0.25 + 0.65 * hs(k * 7 + r, n + 0.3)); const x2 = (b[1] - xx - w < 0.2) ? b[1] : xx + w;
-          box(xx, x2, yy, yh, zf, col, k * 31 + r * 7 + n + 1000); xx = x2; n++;
+          stone(xx, x2, yy, yh, zf, col, k * 31 + r * 7 + n + 1000); xx = x2; n++;
         }
         yy = yh;
       } });

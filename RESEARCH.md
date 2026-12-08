@@ -411,3 +411,9 @@ The survey now fixes positions and heights only; nothing of it is drawn as a sof
 - **Free-standing columns.** Same limestone and weathering as the facade (patches, rain streaks, grime low down), by eye from the photographs; their size and positions are unchanged (survey).
 - **Colour.** The wall buff is toned from orange toward buff-cream (by eye against research/c1/ref/peirene).
 - **Plants.** 107 sparse grass and weed instances (Poly Haven, CC0, pale December) placed only where the survey's own colour is green (assets/pe23/plants.bin, research/c1/pe23/plants.py). **Whether they sit on wall tops or in the court depends on where the survey shows green; they were not placed to match individual photographs.**
+
+## Fountain of Peirene v28 (Dec 2026)
+- **Rubble.** Upper-storey stones are irregular polygons (5-8 corners, cut and jittered within each surveyed stone place), chamfered, with uneven faces. Shapes are a likeness of the photographs, not surveyed stones.
+- **Wall courses.** Bed joints wave and step from block to block, some blocks are split, and block lengths range 0.55-1.55 m, so the courses no longer read as a pattern. Joint layout remains generic (not surveyed).
+- **Plants.** Scaled to the North Market range (0.7-1.25), so they show: they stand on the green patches of the survey in the east and west parts of the site (QC shot j_plants.png). The court's central floor shows no green in the survey and has none.
+- **Known.** Some lower wall faces in the eastern part (outside the court) still show vertical texture stretching from the 10 cm survey grid.
