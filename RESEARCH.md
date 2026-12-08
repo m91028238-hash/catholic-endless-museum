@@ -292,3 +292,29 @@ Uncertainties (v15):
   are softened. No cliff detail is invented.
 - The Temple of Apollo stands on Temple Hill about 45-50 m south of this spot. It is outside the survey and is not drawn in
   this room (it has its own room).
+
+## v16 — North Market: final pass
+
+- Grass and weeds: the same instanced Poly Haven plants, now taking their colour from a December palette: mostly dry
+  straw, with grey-green weeds and little fresh green. Texture detail kept, hue replaced.
+- The dark streak beside a block column was a survey column showing through. The survey surface under every laid block
+  is now dropped to that block's bed, so no survey column can show beside or between blocks.
+- Aleppo pine (north-east corner): nine limbs leave the leaning trunk at different heights and climb steeply. Dense
+  needle tufts sit at the limb ends and midpoints, giving the broad, irregular, clumped crown of Pinus halepensis, within
+  the surveyed crown (9 m wide, 7.3 m tall).
+- Temple of Apollo: the jamesherbst photogrammetry survey of the temple (CC BY 4.0, the same scan as the Temple of Apollo
+  room) is placed whole, not remodelled: the seven standing monolithic Doric columns with their architrave, as they stand.
+  - Position: centre of the OpenStreetMap "Temple of Apollo" way, 48.4 m south and 11.7 m west of this survey's origin.
+  - Orientation: long axis on the same 70° bearing OSM gives for both the temple and the North Market, standing columns
+    at the south-west, as on site.
+  - Level: scan ground at 5.9 m above the market floor. This matches both the survey's own terrace on the Temple Hill side
+    (median 6.2 m) and the elevation data (5.8 m). The distant terrain is levelled under the platform.
+  - It is about 45-50 m away, so the scan is seen only at a distance, as the hybrid method allows.
+- Acrocorinth cliffs:
+  - I didn't try the higher-resolution DEMs you named. The Greek Ktimatologio 5 m DEM is published as a view service,
+    not an open download. OpenTopography's global datasets need an API key, which the project doesn't have.
+  - So, as briefed, limestone cliff bands were added only where photographs show cliffs: the upper slopes of Acrocorinth,
+    within 1.4 km of the summit, above 260 m and steeper than 21° in the data. They use Poly Haven rock_face_03 (CC0)
+    bedding and normals projected on the slope.
+  - The mountain's form is still the elevation data's. The summit reads about 440 m in the smoothed 30 m data against
+    575 m real, so it stands somewhat low.

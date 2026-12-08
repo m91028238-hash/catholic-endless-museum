@@ -1,4 +1,4 @@
-// North Market, Ancient Corinth (v15). Rebuilt from the survey itself.
+// North Market, Ancient Corinth (v16). Rebuilt from the survey itself.
 // Every height, wall, kerb and cover below is traced from the jamesherbst photogrammetry survey (CC BY 4.0):
 //  - ground: the survey height grid at 10 cm, coloured with the survey's own top-down colour,
 //    plus a CC0 Poly Haven ground grain (dry_ground_rocks) and normal map so it stays sharp at 2.05 m eye height;
@@ -8,7 +8,7 @@
 //  - distance: real terrain (Terrarium/SRTM elevation) around the site, incl. Acrocorinth and the Gulf;
 //  - sky: Poly Haven kloofendal_43d_clear_puresky (CC0), sun matched to it.
 // The scan mesh itself is not drawn; it is the measured source for everything above.
-import { scanRoom } from './scan.js?v=15';
+import { scanRoom } from './scan.js?v=16';
 
 export function hybridNorthMarket() {
   return {
@@ -29,7 +29,7 @@ export function hybridNorthMarket() {
             "You stand in the colonnade of the south range. Beside you runs the stone gutter at the colonnade's edge; across it stands the row of shops, their partition walls and piers built of squared blocks, set against the slope of Temple Hill. The corrugated sheets on the ground cover excavated areas today.",
             "Everything here follows a measured survey of the site as it is now: walls only where stone survives, at the height it survives."
           ],
-          source: "Survey: North Market, Corinth, by jamesherbst (Sketchfab, CC BY 4.0). History: Corinth Computer Project (Univ. of Pennsylvania); R.L. Scranton, Corinth I.iii (1951) 180-194. Terrain: Terrarium/SRTM elevation (open data). Village footprints: Microsoft Global ML Building Footprints and OpenStreetMap (ODbL). Plants, textures and sky: Poly Haven (CC0)."
+          source: "Survey: North Market, Corinth, by jamesherbst (Sketchfab, CC BY 4.0). History: Corinth Computer Project (Univ. of Pennsylvania); R.L. Scranton, Corinth I.iii (1951) 180-194. Terrain: Terrarium/SRTM elevation (open data). Temple of Apollo: survey by jamesherbst (CC BY 4.0). Village footprints: Microsoft Global ML Building Footprints and OpenStreetMap (ODbL). Plants, textures and sky: Poly Haven (CC0)."
         }
       };
       const before = new Set(scene.children);
@@ -37,8 +37,9 @@ export function hybridNorthMarket() {
       const scanRoot = scene.children.find(o => !before.has(o));
 
       const base = new URL('../../assets/nm14/', import.meta.url).href;
-      const V = '?v=15';
+      const V = '?v=16';
       const base15 = new URL('../../assets/nm15/', import.meta.url).href;
+      const base16 = new URL('../../assets/nm16/', import.meta.url).href;
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
       const texLoader = new THREE.TextureLoader();
       const tex = (f, srgb, rep) => new Promise((res, rej) => texLoader.load(base + f + V, t => {
@@ -67,8 +68,8 @@ export function hybridNorthMarket() {
       const [layout, terrBuf, farMeta, farBuf, albedo, detail, groundNor, stoneNor, ironDiff, sky] = await Promise.all([
         fetch(base + 'layout.json' + V).then(r => r.json()),
         fetch(base + 'terrain.bin' + V).then(r => r.arrayBuffer()),
-        fetch(base15 + 'far.json' + V).then(r => r.json()),
-        fetch(base15 + 'far.bin' + V).then(r => r.arrayBuffer()),
+        fetch(base16 + 'far.json' + V).then(r => r.json()),
+        fetch(base16 + 'far.bin' + V).then(r => r.arrayBuffer()),
         tex('albedo.jpg', true, false), tex('detail.jpg', false, true), tex('ground_nor.jpg', false, true),
         tex('stone_nor.jpg', false, true), tex('iron_diff.jpg', true, true), tex('sky.jpg', true, false)
       ]);
@@ -270,7 +271,9 @@ export function hybridNorthMarket() {
       // ---------- real terrain around the site ----------
       const NR = farMeta.NR, NA = farMeta.NA;
       const fp = new Float32Array(farBuf, 0, NR * NA * 3);
-      const fc = new Uint8Array(farBuf, NR * NA * 3 * 4, NR * NA * 3);
+      const fc4 = new Uint8Array(farBuf, NR * NA * 3 * 4, NR * NA * 4);
+      const fc = new Uint8Array(NR * NA * 3), fcl = new Float32Array(NR * NA);
+      for (let k = 0; k < NR * NA; k++) { fc[k * 3] = fc4[k * 4]; fc[k * 3 + 1] = fc4[k * 4 + 1]; fc[k * 3 + 2] = fc4[k * 4 + 2]; fcl[k] = fc4[k * 4 + 3] / 255; }
       const fi = [];
       for (let i = 0; i < NR - 1; i++) for (let j = 0; j < NA; j++) {
         const a = i * NA + j, b2 = i * NA + (j + 1) % NA, c = a + NA, d = b2 + NA;
@@ -279,6 +282,7 @@ export function hybridNorthMarket() {
       const fg = new THREE.BufferGeometry();
       fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
       fg.setAttribute('color', new THREE.BufferAttribute(fc, 3, true));
+      fg.setAttribute('cliff', new THREE.BufferAttribute(fcl, 1));
       fg.setIndex(fi);
       fg.computeVertexNormals();
       { const fuvA = new Float32Array(NR * NA * 2); for (let k = 0; k < NR * NA; k++) { fuvA[k * 2] = fp[k * 3] / 38; fuvA[k * 2 + 1] = fp[k * 3 + 2] / 38; } fg.setAttribute('uv', new THREE.BufferAttribute(fuvA, 2)); }
@@ -286,15 +290,23 @@ export function hybridNorthMarket() {
       for (const t of [hillDiff, hillNor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
       const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide, map: hillDiff, normalMap: hillNor, normalScale: new THREE.Vector2(0.8, 0.8) });
       farMat.onBeforeCompile = s2 => {
-        s2.vertexShader = s2.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFp;')
+        s2.uniforms.rockMap = { value: rockDiff }; s2.uniforms.rockNorMap = { value: rockNor };
+        s2.vertexShader = s2.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFp; attribute float cliff; varying float vCl;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCl = cliff;')
           .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFp = (modelMatrix * vec4(transformed,1.0)).xyz;');
-        s2.fragmentShader = s2.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFp;')
+        s2.fragmentShader = s2.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFp; varying float vCl; uniform sampler2D rockMap; uniform sampler2D rockNorMap;')
           .replace('#include <map_fragment>', `
             float fd = length(vFp.xz);
             vec3 tA = texture2D(map, vFp.xz / 38.0).rgb, tB = texture2D(map, vFp.xz / 260.0).rgb;
             vec3 tt = mix(tA, tB, smoothstep(120.0, 500.0, fd));
             float tl = dot(tt, vec3(0.333));
-            diffuseColor.rgb *= mix(vec3(1.0), tt / max(tl, 0.05) * (0.55 + 0.9 * tl), 0.7);`);
+            diffuseColor.rgb *= mix(vec3(1.0), tt / max(tl, 0.05) * (0.55 + 0.9 * tl), 0.7 * (1.0 - vCl));
+            // limestone cliff bands of Acrocorinth (where photographs show cliffs): bedded rock, vertical projection
+            vec3 wnF = normalize(cross(dFdx(vFp), dFdy(vFp)));
+            vec2 cuv = vec2(dot(vFp.xz, normalize(vec2(-wnF.z, wnF.x) + 1e-4)), vFp.y) / 22.0;
+            vec3 rkF = texture2D(rockMap, cuv).rgb; rkF = mix(vec3(dot(rkF, vec3(0.3, 0.5, 0.2))), rkF, 0.25);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.45 + 1.1 * rkF), vCl);`)
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 wnF2 = normalize(cross(dFdx(vFp), dFdy(vFp))); vec2 cuv2 = vec2(dot(vFp.xz, normalize(vec2(-wnF2.z, wnF2.x) + 1e-4)), vFp.y) / 22.0; vec3 rn = texture2D(rockNorMap, cuv2).xyz * 2.0 - 1.0; normal = normalize(mix(normal, normalize(normal + 0.9 * vec3(rn.x, rn.y, 0.0)), vCl)); }');
       };
       const far = new THREE.Mesh(fg, farMat);
       far.receiveShadow = false;
@@ -320,8 +332,8 @@ export function hybridNorthMarket() {
       const plantData = new Float32Array(plantsBin);
       const nP = plantData.length / 7;
       const kinds = [
-        { geo: plantGeo(grassBin), tex: grassTex, base: 3.0, dry: new THREE.Color(1.55, 1.25, 0.62), green: new THREE.Color(0.95, 1.0, 0.7) },
-        { geo: plantGeo(weedBin), tex: weedTex, base: 3.2, dry: new THREE.Color(1.1, 1.05, 0.75), green: new THREE.Color(1, 1, 1) },
+        { geo: plantGeo(grassBin), tex: grassTex, base: 3.0, dry: new THREE.Color(0.86, 0.72, 0.46), green: new THREE.Color(0.52, 0.56, 0.42) },
+        { geo: plantGeo(weedBin), tex: weedTex, base: 3.2, dry: new THREE.Color(0.62, 0.64, 0.50), green: new THREE.Color(0.46, 0.55, 0.36) },
         { geo: plantGeo(shrubBin), tex: shrubTex, base: 2.2, dry: new THREE.Color(1.35, 1.15, 0.7), green: new THREE.Color(1, 1, 0.85) }
       ];
       const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc3 = new THREE.Vector3(), ps3 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
@@ -330,6 +342,9 @@ export function hybridNorthMarket() {
         if (!cnt) return;
         kd.tex.colorSpace = THREE.SRGBColorSpace;
         const mat = new THREE.MeshStandardMaterial({ map: kd.tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, fog: false });
+        // December on site: mostly dry straw and grey-green; keep the texture's detail but take its hue from the instance colour
+        mat.onBeforeCompile = s3 => { s3.fragmentShader = s3.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+          diffuseColor.rgb = vec3(0.62 + 1.5 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));`); };
         const im = new THREE.InstancedMesh(kd.geo, mat, cnt);
         const cc = new THREE.Color();
         let n2 = 0;
@@ -353,7 +368,7 @@ export function hybridNorthMarket() {
       // Poly Haven has no olive or Aleppo pine light enough for a phone, so each is built from a trunk and limbs plus
       // leaf cards cut from Poly Haven foliage (weed_plant_02 leaves, grass_bermuda_01 blades for pine needles).
       const leafMatOlive = new THREE.MeshStandardMaterial({ map: weedTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, color: 0xa7b08c, fog: false });
-      const leafMatPine = new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, color: 0x6f7f45, fog: false });
+      const leafMatPine = new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, color: 0x66763f, fog: false });
       const leafMatShrub = new THREE.MeshStandardMaterial({ map: weedTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, color: 0x8c9a6a, fog: false });
       const barkMat = new THREE.MeshStandardMaterial({ map: detail, color: 0x6b5a4a, roughness: 0.95, fog: false });
       let ts = 77; const trnd = () => ((ts = (ts * 16807) % 2147483647) / 2147483647);
@@ -370,18 +385,27 @@ export function hybridNorthMarket() {
         tg.computeVertexNormals();
         const trunk = new THREE.Mesh(tg, barkMat); trunk.castShadow = true; grp.add(trunk);
         // limbs
-        const nl = kind === 'pine' ? 6 : kind === 'olive' ? 5 : 0;
+        const nl = kind === 'pine' ? 9 : kind === 'olive' ? 5 : 0;
+        const ends = [];
         const top = new THREE.Vector3(lean * trunkH, trunkH, 0);
         for (let l = 0; l < nl; l++) {
           const a = l / nl * Math.PI * 2 + trnd(); const len = crownR * (0.55 + 0.3 * trnd());
           const lg = new THREE.CylinderGeometry(tr * 0.25, tr * 0.45, len, 6); lg.translate(0, len / 2, 0);
           const lm = new THREE.Mesh(lg, barkMat);
-          lm.position.copy(top).add(new THREE.Vector3(0, -trunkH * 0.15 * trnd(), 0));
-          lm.rotation.set(0, a, 0.9 + 0.35 * trnd(), 'YXZ'); lm.castShadow = true; grp.add(lm);
+          if (kind === 'pine') {
+            // Aleppo pine: limbs leave the leaning trunk at different heights and climb steeply
+            lm.position.set(lean * trunkH * (0.55 + 0.4 * l / nl), trunkH * (0.55 + 0.45 * l / nl), 0);
+            lm.rotation.set(0, a, 0.45 + 0.45 * trnd(), 'YXZ');
+          } else {
+            lm.position.copy(top).add(new THREE.Vector3(0, -trunkH * 0.15 * trnd(), 0));
+            lm.rotation.set(0, a, 0.9 + 0.35 * trnd(), 'YXZ');
+          }
+          lm.castShadow = true; grp.add(lm);
+          lm.updateMatrix(); ends.push(new THREE.Vector3(0, len, 0).applyMatrix4(lm.matrix), new THREE.Vector3(0, len * 0.6, 0).applyMatrix4(lm.matrix));
         }
         // crown: leaf cards on clustered tufts inside the surveyed crown envelope
-        const nCl = kind === 'pine' ? 95 : kind === 'olive' ? 70 : 22;
-        const per = kind === 'shrub' ? 22 : 30;
+        const nCl = kind === 'pine' ? ends.length * 2 : kind === 'olive' ? 70 : 22;
+        const per = kind === 'shrub' ? 22 : kind === 'pine' ? 70 : 30;
         const crownY0 = kind === 'pine' ? trunkH * 0.92 : kind === 'olive' ? trunkH * 0.8 : 0.1;
         const crownH = Math.max(0.6, height - crownY0);
         const mat = kind === 'pine' ? leafMatPine : kind === 'olive' ? leafMatOlive : leafMatShrub;
@@ -389,13 +413,14 @@ export function hybridNorthMarket() {
         const cc = new THREE.Color(); let n3 = 0;
         for (let c = 0; c < nCl; c++) {
           const a = trnd() * Math.PI * 2, rr = crownR * Math.sqrt(trnd()) * 0.85;
-          const hy = kind === 'pine' ? crownY0 + crownH * (0.35 + 0.5 * trnd()) * (1 - 0.35 * rr / crownR) : crownY0 + crownH * (0.2 + 0.7 * trnd()) * Math.sqrt(Math.max(0.05, 1 - (rr / crownR) ** 2));
-          const cx = Math.cos(a) * rr + lean * trunkH, cz = Math.sin(a) * rr;
-          const tuft = kind === 'pine' ? 0.9 + 0.5 * trnd() : 0.7 + 0.5 * trnd();
+          const pe = kind === 'pine' ? ends[c % ends.length] : null;
+          const hy = kind === 'pine' ? Math.min(height - 0.6, pe.y + 0.35 + (trnd() - 0.3) * 0.6) : crownY0 + crownH * (0.2 + 0.7 * trnd()) * Math.sqrt(Math.max(0.05, 1 - (rr / crownR) ** 2));
+          const cx = pe ? pe.x + (trnd() - 0.5) * 0.9 : Math.cos(a) * rr + lean * trunkH, cz = pe ? pe.z + (trnd() - 0.5) * 0.9 : Math.sin(a) * rr;
+          const tuft = kind === 'pine' ? 1.5 + 0.7 * trnd() : 0.7 + 0.5 * trnd();
           for (let k = 0; k < per; k++) {
             const d = new THREE.Vector3(trnd() - 0.5, (trnd() - 0.5) * 0.6, trnd() - 0.5).multiplyScalar(tuft);
             qq.setFromEuler(new THREE.Euler((trnd() - 0.5) * 2.4, trnd() * 6.283, (trnd() - 0.5) * 2.4));
-            const s4 = (kind === 'pine' ? 0.55 : 0.5) * (0.7 + 0.6 * trnd());
+            const s4 = (kind === 'pine' ? 0.75 : 0.5) * (0.7 + 0.6 * trnd());
             ps3.set(cx + d.x, hy + d.y, cz + d.z); sc3.set(s4, s4, s4);
             m4.compose(ps3, qq, sc3); im.setMatrixAt(n3, m4);
             const sh = 0.75 + 0.35 * (hy / height) + 0.1 * trnd(); cc.setRGB(sh, sh, sh); im.setColorAt(n3, cc); n3++;
@@ -436,6 +461,24 @@ export function hybridNorthMarket() {
         wI.receiveShadow = rI.receiveShadow = false;
         scene.add(wI, rI);
       }
+      // ---------- Temple of Apollo on Temple Hill: the jamesherbst survey of the temple (CC BY 4.0, also used by its own room),
+      // seven standing monolithic Doric columns with their architrave as they stand today. Placed at the centre of the
+      // OpenStreetMap "Temple of Apollo" way (48.4 m south, 11.7 m west of this survey's origin), its long axis on the
+      // same 70-degree bearing as OSM gives, standing columns at the west end; ground level from the survey terrace / DEM.
+      try {
+        const { GLTFLoader, MeshoptDecoder } = await import('three');
+        const ap = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../../assets/scans/apollo.glb', import.meta.url).href + '?v=8');
+        ap.scene.traverse(m => {
+          if (!m.isMesh) return;
+          const src = m.material, map = src.map;
+          if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = maxAniso; map.needsUpdate = true; }
+          const hasVC = !!m.geometry.getAttribute('color');
+          m.material = new THREE.MeshBasicMaterial({ map, color: 0xffffff, vertexColors: hasVC, side: THREE.DoubleSide, fog: true });
+        });
+        const apg = new THREE.Group(); apg.add(ap.scene);
+        apg.position.set(48.4, 5.6, 11.7); apg.rotation.y = 1.054;
+        scene.add(apg);
+      } catch (e) { console.warn('temple scan not loaded', e); }
       return room;
     }
   };
