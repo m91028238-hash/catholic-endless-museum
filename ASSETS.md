@@ -77,3 +77,7 @@ North Market (v14) modelling sources:
 ## Fountain of Peirene v22 additions
 - Fountain geometry and colour (assets/pe22): resampled from the CyArk Fountain of Peirene dataset, model published by vashar (Sketchfab, CC BY 4.0). Dimensions checked against B.H. Hill, Corinth I.6 (ASCSA 1964) and B.A. Robinson, Histories of Peirene (ASCSA 2011).
 - Wall and column stone: Poly Haven worn_rock_natural_01 (CC0, shared with Apollo) and ambientCG Rock019 (CC0, shared with North Market).
+
+## Fountain of Peirene v23 additions
+- Facade blocks, arches and sharpened survey surface (assets/pe23): derived from the same CyArk/vashar survey (CC BY 4.0); block depths and colours are the survey's medians.
+- Court ground: Poly Haven rocks_ground_02 (CC0) and worn_rock_natural_01 (CC0), shared with Apollo; facade block grain ambientCG Rock019 (CC0).
