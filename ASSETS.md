@@ -48,3 +48,9 @@ North Market (v14) modelling sources:
 - Distant terrain: Terrarium elevation tiles (Mapzen / AWS Open Data; SRTM, NASA) https://registry.opendata.aws/terrain-tiles/
 - Reference photograph: "C3.15 Altkórinthos, Nord-Stoa" by Falk2, CC BY-SA 4.0 (Wikimedia Commons)
 - History: Corinth Computer Project (University of Pennsylvania); R.L. Scranton, Corinth I.iii (1951)
+
+### North Market (v15) additions
+- Poly Haven (CC0): grass_bermuda_01, weed_plant_02 (models and alpha textures); rock_face_03, aerial_grass_rock, white_plaster_rough_01, clay_roof_tiles_02 (textures).
+- Microsoft Global ML Building Footprints (ODbL): village house footprints round Ancient Corinth.
+- OpenStreetMap contributors (ODbL): site polygons used to georeference the survey and exclude the excavations.
+- Elevation: Mapzen/AWS Terrarium tiles (SRTM-derived, open data).

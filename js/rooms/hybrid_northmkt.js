@@ -1,4 +1,4 @@
-// North Market, Ancient Corinth (v14). Rebuilt from the survey itself.
+// North Market, Ancient Corinth (v15). Rebuilt from the survey itself.
 // Every height, wall, kerb and cover below is traced from the jamesherbst photogrammetry survey (CC BY 4.0):
 //  - ground: the survey height grid at 10 cm, coloured with the survey's own top-down colour,
 //    plus a CC0 Poly Haven ground grain (dry_ground_rocks) and normal map so it stays sharp at 2.05 m eye height;
@@ -8,7 +8,7 @@
 //  - distance: real terrain (Terrarium/SRTM elevation) around the site, incl. Acrocorinth and the Gulf;
 //  - sky: Poly Haven kloofendal_43d_clear_puresky (CC0), sun matched to it.
 // The scan mesh itself is not drawn; it is the measured source for everything above.
-import { scanRoom } from './scan.js?v=14';
+import { scanRoom } from './scan.js?v=15';
 
 export function hybridNorthMarket() {
   return {
@@ -29,7 +29,7 @@ export function hybridNorthMarket() {
             "You stand in the colonnade of the south range. Beside you runs the stone gutter at the colonnade's edge; across it stands the row of shops, their partition walls and piers built of squared blocks, set against the slope of Temple Hill. The corrugated sheets on the ground cover excavated areas today.",
             "Everything here follows a measured survey of the site as it is now: walls only where stone survives, at the height it survives."
           ],
-          source: "Survey: North Market, Corinth, by jamesherbst (Sketchfab, CC BY 4.0). History: Corinth Computer Project (Univ. of Pennsylvania); R.L. Scranton, Corinth I.iii (1951) 180-194. Terrain: Terrarium/SRTM elevation (open data). Textures and sky: Poly Haven (CC0)."
+          source: "Survey: North Market, Corinth, by jamesherbst (Sketchfab, CC BY 4.0). History: Corinth Computer Project (Univ. of Pennsylvania); R.L. Scranton, Corinth I.iii (1951) 180-194. Terrain: Terrarium/SRTM elevation (open data). Village footprints: Microsoft Global ML Building Footprints and OpenStreetMap (ODbL). Plants, textures and sky: Poly Haven (CC0)."
         }
       };
       const before = new Set(scene.children);
@@ -37,7 +37,8 @@ export function hybridNorthMarket() {
       const scanRoot = scene.children.find(o => !before.has(o));
 
       const base = new URL('../../assets/nm14/', import.meta.url).href;
-      const V = '?v=14';
+      const V = '?v=15';
+      const base15 = new URL('../../assets/nm15/', import.meta.url).href;
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
       const texLoader = new THREE.TextureLoader();
       const tex = (f, srgb, rep) => new Promise((res, rej) => texLoader.load(base + f + V, t => {
@@ -47,11 +48,27 @@ export function hybridNorthMarket() {
         if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
         res(t);
       }, undefined, rej));
+      const tex15 = (f, srgb, rep) => new Promise((res, rej) => texLoader.load(base15 + f + V, t => {
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.anisotropy = maxAniso; t.generateMipmaps = true;
+        t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+        if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        res(t);
+      }, undefined, rej));
+      const bin15 = f => fetch(base15 + f + V).then(r => r.arrayBuffer());
+      const [rockDiff, rockNor, hillDiff, hillNor, plasterDiff, roofDiff, roofNor, grassTex, weedTex, shrubTex,
+        grassBin, weedBin, shrubBin, plantsBin, houses] = await Promise.all([
+        tex15('rock_diff.jpg', true, true), tex15('rock_nor.jpg', false, true), tex15('hill_diff.jpg', true, true), tex15('hill_nor.jpg', false, true),
+        tex15('plaster_diff.jpg', true, true), tex15('roof_diff.jpg', true, true), tex15('roof_nor.jpg', false, true),
+        tex15('grass.png', true, false), tex15('weed.png', true, false), tex15('shrub.png', true, false),
+        bin15('grass.bin'), bin15('weed.bin'), bin15('shrub.bin'), bin15('plants.bin'),
+        fetch(base15 + 'houses.json' + V).then(r => r.json())
+      ]);
       const [layout, terrBuf, farMeta, farBuf, albedo, detail, groundNor, stoneNor, ironDiff, sky] = await Promise.all([
         fetch(base + 'layout.json' + V).then(r => r.json()),
         fetch(base + 'terrain.bin' + V).then(r => r.arrayBuffer()),
-        fetch(base + 'far.json' + V).then(r => r.json()),
-        fetch(base + 'far.bin' + V).then(r => r.arrayBuffer()),
+        fetch(base15 + 'far.json' + V).then(r => r.json()),
+        fetch(base15 + 'far.bin' + V).then(r => r.arrayBuffer()),
         tex('albedo.jpg', true, false), tex('detail.jpg', false, true), tex('ground_nor.jpg', false, true),
         tex('stone_nor.jpg', false, true), tex('iron_diff.jpg', true, true), tex('sky.jpg', true, false)
       ]);
@@ -75,7 +92,7 @@ export function hybridNorthMarket() {
       sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06;
       scene.add(sun, sun.target);
       scene.add(new THREE.HemisphereLight(0xd6e4f2, 0xb39874, 0.6));
-      scene.fog = new THREE.FogExp2(0xc9d6e2, 0.0011);
+      scene.fog = new THREE.FogExp2(0xc9d6e2, 0.0007);
       renderer.shadowMap.enabled = true;
 
       const W = 392, H = 714, cell = 0.1, x0 = -19.576667763189032, z0 = -35.684852359835205;
@@ -134,9 +151,11 @@ export function hybridNorthMarket() {
       const groundMat = new THREE.MeshStandardMaterial({ map: albedo, normalMap: gNor, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.96, metalness: 0, fog: false });
       groundMat.onBeforeCompile = s => {
         s.uniforms.detailMap = { value: detail };
+        s.uniforms.rockMap = { value: rockDiff };
+        s.uniforms.rockNorMap = { value: rockNor };
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
           .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed,1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D detailMap; varying vec3 vWp; varying vec3 vWn;')
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D detailMap; uniform sampler2D rockMap; uniform sampler2D rockNorMap; varying vec3 vWp; varying vec3 vWn;')
           .replace('#include <map_fragment>', `#include <map_fragment>
             vec3 an = abs(normalize(vWn)); an = pow(an, vec3(4.0)); an /= (an.x + an.y + an.z);
             float dt = texture2D(detailMap, vWp.xz / 2.4).r * an.y + texture2D(detailMap, vWp.zy / 2.4).g * an.x + texture2D(detailMap, vWp.xy / 2.4).g * an.z;
@@ -148,7 +167,11 @@ export function hybridNorthMarket() {
             float lum = dot(diffuseColor.rgb, vec3(0.333));
             vec3 face = mix(vec3(0.30, 0.21, 0.13), textureLod(map, vMapUv, 5.0).rgb, 0.45);
             diffuseColor.rgb = mix(diffuseColor.rgb, face, steep);
-            diffuseColor.rgb *= mix(1.0, mix(dt, 0.5 * (dts + dst), steep) * 2.0, 0.9);`)
+            diffuseColor.rgb *= mix(1.0, mix(dt, 0.5 * (dts + dst), steep) * 2.0, 0.9);
+            // cut faces of the excavation (vertical scarps behind the shops and round the court): bedded rock, as in the photographs
+            float rockF = 1.0 - smoothstep(0.42, 0.68, abs(normalize(vWn).y));
+            vec3 rk = texture2D(rockMap, fuv / 2.6).rgb; rk = mix(vec3(dot(rk, vec3(0.3, 0.5, 0.2))), rk, 0.3) * vec3(1.06, 1.02, 0.93) * 1.12;
+            diffuseColor.rgb = mix(diffuseColor.rgb, rk, rockF);`)
           .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - smoothstep(0.35, 0.7, 1.0 - abs(normalize(vWn).y)));') + `
           {
             vec3 wn = normalize(vWn);
@@ -156,7 +179,9 @@ export function hybridNorthMarket() {
             if (st > 0.001) {
               vec2 hn2 = normalize(wn.xz + vec2(1e-4));
               vec3 tg = vec3(-hn2.y, 0.0, hn2.x);
-              vec3 tF = texture2D(normalMap, vec2(dot(vWp.xz, vec2(-hn2.y, hn2.x)), vWp.y) / 1.7).xyz * 2.0 - 1.0;
+              vec2 fuv2 = vec2(dot(vWp.xz, vec2(-hn2.y, hn2.x)), vWp.y);
+              float rockF2 = 1.0 - smoothstep(0.42, 0.68, abs(wn.y));
+              vec3 tF = mix(texture2D(normalMap, fuv2 / 1.7).xyz, texture2D(rockNorMap, fuv2 / 2.6).xyz, rockF2) * 2.0 - 1.0;
               vec3 nw = normalize(wn + 1.4 * (tg * tF.x + vec3(0.0, 1.0, 0.0) * tF.y));
               normal = normalize(mix(normal, normalize((viewMatrix * vec4(nw, 0.0)).xyz), st));
             }
@@ -256,11 +281,161 @@ export function hybridNorthMarket() {
       fg.setAttribute('color', new THREE.BufferAttribute(fc, 3, true));
       fg.setIndex(fi);
       fg.computeVertexNormals();
-      const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+      { const fuvA = new Float32Array(NR * NA * 2); for (let k = 0; k < NR * NA; k++) { fuvA[k * 2] = fp[k * 3] / 38; fuvA[k * 2 + 1] = fp[k * 3 + 2] / 38; } fg.setAttribute('uv', new THREE.BufferAttribute(fuvA, 2)); }
+      // smooth shading from the vertex normals; Poly Haven aerial_grass_rock (CC0) gives scrub and rock grain at hill scale
+      for (const t of [hillDiff, hillNor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+      const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide, map: hillDiff, normalMap: hillNor, normalScale: new THREE.Vector2(0.8, 0.8) });
+      farMat.onBeforeCompile = s2 => {
+        s2.vertexShader = s2.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFp;')
+          .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFp = (modelMatrix * vec4(transformed,1.0)).xyz;');
+        s2.fragmentShader = s2.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFp;')
+          .replace('#include <map_fragment>', `
+            float fd = length(vFp.xz);
+            vec3 tA = texture2D(map, vFp.xz / 38.0).rgb, tB = texture2D(map, vFp.xz / 260.0).rgb;
+            vec3 tt = mix(tA, tB, smoothstep(120.0, 500.0, fd));
+            float tl = dot(tt, vec3(0.333));
+            diffuseColor.rgb *= mix(vec3(1.0), tt / max(tl, 0.05) * (0.55 + 0.9 * tl), 0.7);`);
+      };
       const far = new THREE.Mesh(fg, farMat);
       far.receiveShadow = false;
       scene.add(far);
 
+
+      // ---------- plants: Poly Haven grass_bermuda_01, weed_plant_02, shrub_03 (CC0), instanced where the survey shows them ----------
+      const plantGeo = buf => {
+        const dv = new DataView(buf); const nv = dv.getUint32(0, true), ni = dv.getUint32(4, true);
+        let o = 8;
+        const P = new Float32Array(buf.slice(o, o + nv * 12)); o += nv * 12;
+        const Ni = new Int8Array(buf.slice(o, o + nv * 3)); o += nv * 3;
+        const Nn = new Float32Array(nv * 3); for (let k = 0; k < nv * 3; k++) Nn[k] = Ni[k] / 127;
+        const U = new Float32Array(buf.slice(o, o + nv * 8)); o += nv * 8;
+        const I = nv < 65536 ? new Uint16Array(buf.slice(o, o + ni * 2)) : new Uint32Array(buf.slice(o, o + ni * 4));
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+        g.setIndex(new THREE.BufferAttribute(I, 1));
+        return g;
+      };
+      const plantData = new Float32Array(plantsBin);
+      const nP = plantData.length / 7;
+      const kinds = [
+        { geo: plantGeo(grassBin), tex: grassTex, base: 3.0, dry: new THREE.Color(1.55, 1.25, 0.62), green: new THREE.Color(0.95, 1.0, 0.7) },
+        { geo: plantGeo(weedBin), tex: weedTex, base: 3.2, dry: new THREE.Color(1.1, 1.05, 0.75), green: new THREE.Color(1, 1, 1) },
+        { geo: plantGeo(shrubBin), tex: shrubTex, base: 2.2, dry: new THREE.Color(1.35, 1.15, 0.7), green: new THREE.Color(1, 1, 0.85) }
+      ];
+      const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc3 = new THREE.Vector3(), ps3 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+      kinds.forEach((kd, kIdx) => {
+        let cnt = 0; for (let k = 0; k < nP; k++) if (plantData[k * 7 + 5] === kIdx) cnt++;
+        if (!cnt) return;
+        kd.tex.colorSpace = THREE.SRGBColorSpace;
+        const mat = new THREE.MeshStandardMaterial({ map: kd.tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, fog: false });
+        const im = new THREE.InstancedMesh(kd.geo, mat, cnt);
+        const cc = new THREE.Color();
+        let n2 = 0;
+        for (let k = 0; k < nP; k++) {
+          const o = k * 7; if (plantData[o + 5] !== kIdx) continue;
+          const s3 = plantData[o + 4] * kd.base;
+          qq.setFromAxisAngle(up, plantData[o + 3]);
+          sc3.set(s3, s3 * (0.85 + 0.3 * ((k * 0.618) % 1)), s3);
+          ps3.set(plantData[o], plantData[o + 1] - 0.01, plantData[o + 2]);
+          m4.compose(ps3, qq, sc3); im.setMatrixAt(n2, m4);
+          cc.copy(kd.green).lerp(kd.dry, plantData[o + 6]); im.setColorAt(n2, cc);
+          n2++;
+        }
+        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        im.receiveShadow = true; im.castShadow = kIdx === 2;
+        im.frustumCulled = false;
+        scene.add(im);
+      });
+
+      // ---------- trees: the three trees the survey captures, at their surveyed place, crown width and height ----------
+      // Poly Haven has no olive or Aleppo pine light enough for a phone, so each is built from a trunk and limbs plus
+      // leaf cards cut from Poly Haven foliage (weed_plant_02 leaves, grass_bermuda_01 blades for pine needles).
+      const leafMatOlive = new THREE.MeshStandardMaterial({ map: weedTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, color: 0xa7b08c, fog: false });
+      const leafMatPine = new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, color: 0x6f7f45, fog: false });
+      const leafMatShrub = new THREE.MeshStandardMaterial({ map: weedTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, color: 0x8c9a6a, fog: false });
+      const barkMat = new THREE.MeshStandardMaterial({ map: detail, color: 0x6b5a4a, roughness: 0.95, fog: false });
+      let ts = 77; const trnd = () => ((ts = (ts * 16807) % 2147483647) / 2147483647);
+      const card = new THREE.PlaneGeometry(1, 1); card.translate(0, 0.5, 0);
+      const groundAt = (x, z) => { const j = Math.max(0, Math.min(W - 1, Math.floor((x - x0) / cell))), i = Math.max(0, Math.min(H - 1, Math.floor((z - z0) / cell))); return T[i * W + j] / 100; };
+      const makeTree = (x, z, crownR, height, kind) => {
+        const gy = groundAt(x, z);
+        const grp = new THREE.Group(); grp.position.set(x, gy, z);
+        const lean = (trnd() - 0.5) * (kind === 'pine' ? 0.25 : 0.12);
+        const trunkH = kind === 'pine' ? height * 0.62 : kind === 'olive' ? height * 0.35 : height * 0.15;
+        const tr = kind === "pine" ? 0.3 : kind === 'olive' ? 0.24 : 0.06;
+        const tg = new THREE.CylinderGeometry(tr * 0.7, tr, trunkH, 9, 4); tg.translate(0, trunkH / 2, 0);
+        const tp2 = tg.attributes.position; for (let k = 0; k < tp2.count; k++) { const yy = tp2.getY(k); tp2.setX(k, tp2.getX(k) + lean * yy + Math.sin(yy * 2.1) * 0.05); }
+        tg.computeVertexNormals();
+        const trunk = new THREE.Mesh(tg, barkMat); trunk.castShadow = true; grp.add(trunk);
+        // limbs
+        const nl = kind === 'pine' ? 6 : kind === 'olive' ? 5 : 0;
+        const top = new THREE.Vector3(lean * trunkH, trunkH, 0);
+        for (let l = 0; l < nl; l++) {
+          const a = l / nl * Math.PI * 2 + trnd(); const len = crownR * (0.55 + 0.3 * trnd());
+          const lg = new THREE.CylinderGeometry(tr * 0.25, tr * 0.45, len, 6); lg.translate(0, len / 2, 0);
+          const lm = new THREE.Mesh(lg, barkMat);
+          lm.position.copy(top).add(new THREE.Vector3(0, -trunkH * 0.15 * trnd(), 0));
+          lm.rotation.set(0, a, 0.9 + 0.35 * trnd(), 'YXZ'); lm.castShadow = true; grp.add(lm);
+        }
+        // crown: leaf cards on clustered tufts inside the surveyed crown envelope
+        const nCl = kind === 'pine' ? 95 : kind === 'olive' ? 70 : 22;
+        const per = kind === 'shrub' ? 22 : 30;
+        const crownY0 = kind === 'pine' ? trunkH * 0.92 : kind === 'olive' ? trunkH * 0.8 : 0.1;
+        const crownH = Math.max(0.6, height - crownY0);
+        const mat = kind === 'pine' ? leafMatPine : kind === 'olive' ? leafMatOlive : leafMatShrub;
+        const im = new THREE.InstancedMesh(card, mat, nCl * per);
+        const cc = new THREE.Color(); let n3 = 0;
+        for (let c = 0; c < nCl; c++) {
+          const a = trnd() * Math.PI * 2, rr = crownR * Math.sqrt(trnd()) * 0.85;
+          const hy = kind === 'pine' ? crownY0 + crownH * (0.35 + 0.5 * trnd()) * (1 - 0.35 * rr / crownR) : crownY0 + crownH * (0.2 + 0.7 * trnd()) * Math.sqrt(Math.max(0.05, 1 - (rr / crownR) ** 2));
+          const cx = Math.cos(a) * rr + lean * trunkH, cz = Math.sin(a) * rr;
+          const tuft = kind === 'pine' ? 0.9 + 0.5 * trnd() : 0.7 + 0.5 * trnd();
+          for (let k = 0; k < per; k++) {
+            const d = new THREE.Vector3(trnd() - 0.5, (trnd() - 0.5) * 0.6, trnd() - 0.5).multiplyScalar(tuft);
+            qq.setFromEuler(new THREE.Euler((trnd() - 0.5) * 2.4, trnd() * 6.283, (trnd() - 0.5) * 2.4));
+            const s4 = (kind === 'pine' ? 0.55 : 0.5) * (0.7 + 0.6 * trnd());
+            ps3.set(cx + d.x, hy + d.y, cz + d.z); sc3.set(s4, s4, s4);
+            m4.compose(ps3, qq, sc3); im.setMatrixAt(n3, m4);
+            const sh = 0.75 + 0.35 * (hy / height) + 0.1 * trnd(); cc.setRGB(sh, sh, sh); im.setColorAt(n3, cc); n3++;
+          }
+        }
+        im.castShadow = true; im.receiveShadow = true; grp.add(im);
+        scene.add(grp);
+      };
+      makeTree(-6.7, -27.8, 4.6, 7.3, 'pine');    // north-east corner by the road: Aleppo pine (as in the photograph)
+      makeTree(-5.5, 33.1, 2.8, 5.7, 'olive');    // west end, crown cut by the survey edge
+      makeTree(12.4, 25.4, 1.3, 2.1, 'shrub');    // south-west slope: two evergreen shrubs
+      makeTree(12.8, 28.1, 1.3, 2.0, 'shrub');
+
+      // ---------- modern village round the site (Microsoft building footprints, ODbL): rendered walls, hipped tile roofs ----------
+      {
+        const wallG = [], roofG = [];
+        const box = new THREE.BoxGeometry(1, 1, 1);
+        const hip = new THREE.BufferGeometry();
+        // unit hipped roof over a 1x1 footprint, ridge along x, height 1
+        const hv = new Float32Array([-0.5,0,-0.5, 0.5,0,-0.5, 0.5,0,0.5, -0.5,0,0.5, -0.2,1,0, 0.2,1,0]);
+        hip.setAttribute('position', new THREE.BufferAttribute(hv, 3));
+        hip.setIndex([0,4,5, 0,5,1, 1,5,2, 2,5,4, 2,4,3, 3,4,0]);
+        const hipN = hip.toNonIndexed(); hipN.computeVertexNormals();
+        const huv = new Float32Array(hipN.attributes.position.count * 2);
+        for (let k = 0; k < hipN.attributes.position.count; k++) { huv[k * 2] = hipN.attributes.position.getX(k) * 2; huv[k * 2 + 1] = (hipN.attributes.position.getZ(k) + hipN.attributes.position.getY(k)) * 2; }
+        hipN.setAttribute('uv', new THREE.BufferAttribute(huv, 2));
+        const wallMat = new THREE.MeshStandardMaterial({ map: plasterDiff, color: 0xf2efe8, roughness: 0.9 });
+        const roofMat = new THREE.MeshStandardMaterial({ map: roofDiff, normalMap: roofNor, color: 0xb88068, roughness: 0.85 });
+        const wI = new THREE.InstancedMesh(box, wallMat, houses.length), rI = new THREE.InstancedMesh(hipN, roofMat, houses.length);
+        houses.forEach(([hx, hy, hz, w, l, ang, hh], k) => {
+          const rot = -ang * Math.PI / 180;
+          qq.setFromAxisAngle(up, rot);
+          ps3.set(hx, hy + hh / 2 - 0.6, hz); sc3.set(w, hh + 1.2, l); m4.compose(ps3, qq, sc3); wI.setMatrixAt(k, m4);
+          const longX = w >= l;
+          const q2 = new THREE.Quaternion().setFromAxisAngle(up, rot + (longX ? 0 : Math.PI / 2));
+          ps3.set(hx, hy + hh, hz); sc3.set((longX ? w : l) + 0.5, Math.min(w, l) * 0.28, (longX ? l : w) + 0.5); m4.compose(ps3, q2, sc3); rI.setMatrixAt(k, m4);
+        });
+        wI.receiveShadow = rI.receiveShadow = false;
+        scene.add(wI, rI);
+      }
       return room;
     }
   };

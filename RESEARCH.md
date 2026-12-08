@@ -247,3 +247,48 @@ Uncertainties (not invented, stated here):
   read as smooth earth banks. The real banks carry grass, scrub and the village edge.
 - The distant terrain is 30 m elevation data on a coarse polar mesh, so hills such as Acrocorinth
   read as smooth faceted forms without rock detail.
+
+## v15 — North Market: rock-cut back terrace, plants, trees, village, hills
+
+Compared v14 against Commons "C3.15 Altkórinthos, Nord-Stoa" (Falk2) and other Commons photos of the site and of
+Acrocorinth seen from it (G. E. Koronaios 2018, CC0; wikivoyage 2011 and panoramio 2013, CC BY-SA 3.0; Vancouverquadra 2007, PD).
+
+- Back terrace and scarps: every face steeper than about 50° is now drawn as bedded cut rock (Poly Haven rock_face_03, CC0,
+  projected along the face, greyed to the grey-beige of the photographs) instead of earth. The squared blocks of the back
+  (retaining) wall stand in front of it as before. Survey slivers between blocks and narrow survey columns not covered by any
+  laid block were levelled so they no longer show as bare "curtains"; nothing covered by a block was changed.
+- Plants: instanced real geometry, not decals. Poly Haven grass_bermuda_01 tufts (about 8,200) on banks, the unexcavated
+  ground and, sparsely, the colonnade floor; Poly Haven weed_plant_02 where the survey's own colour shows green weed patches.
+  Cut rock faces stay bare. Densities are judged from the photographs; individual plants are not surveyed.
+- Trees: the three trees the survey captures, at their surveyed places, crown widths and heights: an Aleppo pine at the
+  north-east corner by the road (7.3 m, crown 9 m), a tree at the west end cut by the survey edge (5.7 m, taken as olive),
+  and two evergreen shrubs on the south-west slope (about 2 m). Built from trunk, limbs and leaf cards cut from Poly Haven
+  foliage, because Poly Haven has no olive or cypress, and its pine models (8-17 million polygons) are far too heavy for a phone.
+- Modern village: 755 house footprints from Microsoft Global ML Building Footprints (ODbL) within 520 m, excluding anything
+  inside the OpenStreetMap archaeological-site polygons. Each is drawn as a white rendered block with a hipped terracotta
+  roof over its footprint's oriented rectangle. Beyond 300 m, positions and sizes take the same radial compression as the terrain.
+- Distant terrain: rebuilt on a finer polar mesh (187 rings x 480 bearings, bicubic from Terrarium z13), smooth-shaded,
+  coloured by real slope (rock on steep ground, scrub on mid slopes, dry fields/olive groves on the plain, sea), with
+  Poly Haven aerial_grass_rock (CC0) grain and normals. Fog reduced so Acrocorinth reads clearly.
+- Orientation: now georeferenced to OpenStreetMap. The North Market and Temple of Apollo ways both run at a bearing of about
+  70°, so the shop row (survey -z) is set to 70° (ENE), not due east as in v14. The survey origin is put at the centre of
+  the OSM "North Market" polygon.
+
+Uncertainties (v15):
+- Georeference: OSM's North Market polygon is coarse. Origin and bearing may be off by about 10-15 m and a few degrees,
+  which moves the village and terrain by that much. Houses within 45 m of the survey centre are not drawn, for this reason.
+- House heights are not in the footprint data. Taken as one storey (3.4 m) under 70 m² and two storeys (6.4 m) above.
+  All roofs are drawn hipped and tiled, as the photograph shows; some real houses have flat roofs.
+- The houses the photograph shows above the west skyline are drawn only where a footprint exists in the dataset.
+- Low stone boundary walls on the terrace edge: only where the survey shows stone, laid as blocks. Walls beyond the
+  survey edge are not in any open dataset with positions and are not drawn.
+- Cypresses and other trees beyond the survey edge (seen in photographs) have no surveyed position and are not drawn.
+- Tree species: the north-east tree's clumped yellow-green crown matches the pine in the photograph. The west tree is taken
+  as olive and the south-west pair as evergreen shrubs; they are not identified from close photographs.
+- Corrugated sheets: they lie on the shop floors in the survey and in Falk2's photograph. No newer open photograph of the
+  North Market was found on Commons to show whether they are still there. They are modern site protection; kept because
+  the survey shows them, and flagged here.
+- Acrocorinth: the open elevation data is about 30 m. The mountain's mass, height and silhouette are right, but its cliffs
+  are softened. No cliff detail is invented.
+- The Temple of Apollo stands on Temple Hill about 45-50 m south of this spot. It is outside the survey and is not drawn in
+  this room (it has its own room).

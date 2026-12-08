@@ -1,3 +1,3 @@
-import { hybridNorthMarket } from './hybrid_northmkt.js?v=14';
+import { hybridNorthMarket } from './hybrid_northmkt.js?v=15';
 const { build } = hybridNorthMarket();
 export { build };
