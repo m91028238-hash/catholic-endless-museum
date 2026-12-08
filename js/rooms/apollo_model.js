@@ -12,11 +12,19 @@ export async function addApollo(THREE, scene, env) {
   const tex = (f, srgb) => new Promise((res, rej) => loader.load(base + f + V, t => {
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = maxAniso; res(t);
   }, undefined, rej));
-  const [M, gBuf, alb, atlas, mask, plantsBuf] = await Promise.all([
-    fetch(base + 'model.json' + V).then(r => r.json()), fetch(base + 'ground.bin' + V).then(r => r.arrayBuffer()),
-    tex('ground_alb.jpg', true), tex('col_atlas.jpg', true), tex('ground_mask.png', false),
-    fetch(base + 'plants.bin' + V).then(r => r.arrayBuffer())
+  const base21 = new URL('../../assets/ap21/', import.meta.url).href;
+  const tex21 = (f, srgb) => new Promise((res, rej) => loader.load(base21 + f + V, t => {
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = maxAniso; t.wrapS = t.wrapT = THREE.RepeatWrapping; res(t);
+  }, undefined, rej));
+  const [M, gBuf, alb, atlas, mask, plantsBuf, gW, bedD, bedN, soilD, soilN, LU] = await Promise.all([
+    fetch(base + 'model.json' + V).then(r => r.json()), fetch(base21 + 'ground.bin' + V).then(r => r.arrayBuffer()),
+    tex('ground_alb.jpg', true), tex21('col_atlas.jpg', true), tex('ground_mask.png', false),
+    fetch(base + 'plants.bin' + V).then(r => r.arrayBuffer()),
+    tex21('ground_w.png', false), tex21('bed_diff.jpg', true), tex21('bed_nor.jpg', false), tex21('soil_diff.jpg', true), tex21('soil_nor.jpg', false),
+    fetch(base21 + 'lumps.json' + V).then(r => r.json())
   ]);
+  for (const t of [atlas, gW]) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; }
+  gW.wrapS = gW.wrapT = THREE.ClampToEdgeWrapping;
   const grp = new THREE.Group();
   const g = M.grid, GH = new Int16Array(gBuf);
   const df = M.df, dl = M.dl, cor = M.corner;
@@ -39,17 +47,29 @@ export async function addApollo(THREE, scene, env) {
     };
     return m;
   };
-  const colMat = stoneMat(atlas, null, 0.15, 0.45);
+  const bedN1 = bedN.clone(); bedN1.needsUpdate = true; bedN1.channel = 1;
+  const colMat = new THREE.MeshStandardMaterial({ map: atlas, normalMap: bedN1, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 0.94, metalness: 0 });
+  colMat.onBeforeCompile = s => {
+    s.uniforms.pore = { value: bedD }; s.uniforms.band = { value: lDif };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D pore; uniform sampler2D band;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        vec3 po = texture2D(pore, vNormalMapUv).rgb; float pl = dot(po, vec3(0.333));
+        float bd = dot(texture2D(band, vec2(vNormalMapUv.x * 0.15, vNormalMapUv.y * 1.3)).rgb, vec3(0.333));   // soft horizontal weathering bands
+        diffuseColor.rgb *= 1.12 * (0.45 + 1.1 * pl / 0.62) * (0.88 + 0.24 * bd / 0.72);
+        { float cl = dot(diffuseColor.rgb, vec3(0.333)); diffuseColor.rgb = mix(vec3(cl), diffuseColor.rgb, 0.7) * vec3(1.26, 1.0, 0.70); }   // warm buff-ochre poros with grey stucco/lichen patches, as in photos of the columns`);
+  };
   const sc = M.styl_col, ac = M.arch_col;
   const toLin = c => Math.pow(c / 255, 2.2);
   // krepis: the survey's own top-down colour of the steps and stylobate (sharp on the treads, its average on the risers)
-  const stylMat = stoneMat(alb, null, 0.45, 1.1);
-  stylMat.onBeforeCompile = (prev => s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTop;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTop = smoothstep(0.6, 0.9, abs(normal.y));');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTop;')
-      .replace('#include <map_fragment>', 'vec4 tcA = mix(texture2D(map, vMapUv, 5.0), texture2D(map, vMapUv), vTop); diffuseColor *= tcA * 1.05;');
-    prev(s);
-  })(stylMat.onBeforeCompile);
+  const bedD1 = bedD.clone(); bedD1.needsUpdate = true; bedD1.channel = 1;
+  const stylMat = new THREE.MeshStandardMaterial({ map: bedD1, normalMap: bedN1, normalScale: new THREE.Vector2(1.4, 1.4), color: new THREE.Color(0.80, 0.78, 0.72), vertexColors: true, roughness: 0.93, metalness: 0 });
+  stylMat.onBeforeCompile = s => {
+    s.uniforms.wx = { value: lDif };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D wx;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.333))), diffuseColor.rgb, 0.35) * 1.12;
+        float wv = dot(texture2D(wx, vMapUv * 0.37).rgb, vec3(0.333)); diffuseColor.rgb *= 0.74 + 0.4 * wv / 0.72;`);
+  };
   const archMat = stoneMat(null, new THREE.Color(toLin(ac[0]) * 1.15, toLin(ac[1]) * 1.15, toLin(ac[2]) * 1.15));
 
   // ---------- boxes (krepis, stylobate, architrave) with world-metre detail uvs ----------
@@ -63,29 +83,53 @@ export async function addApollo(THREE, scene, env) {
       if (chip && y > Hh / 2 - 0.01 && (Math.abs(z) > D / 2 - 0.01)) { const h = Math.sin(x * 12.9 + a0 * 7.1) * 0.5 + 0.5; p.setY(k, y - h * chip); }
     }
     geo.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2)); geo.computeVertexNormals();
+    { const r = Math.abs(Math.sin(a0 * 12.9898 + o0 * 78.233 + y1 * 3.7) * 43758.5453) % 1, b = 0.86 + 0.22 * r, w = 0.98 + 0.05 * ((r * 7.3) % 1);
+      const col = new Float32Array(p.count * 3); for (let k = 0; k < p.count; k++) { col[k * 3] = b * w; col[k * 3 + 1] = b; col[k * 3 + 2] = b / w; }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
     const mesh = new THREE.Mesh(geo, mat);
     const [cx, cz] = at((a0 + a1) / 2, (o0 + o1) / 2, frontLine);
     mesh.position.set(cx, (y0 + y1) / 2, cz);
     mesh.rotation.y = frontLine ? angFront + Math.PI / 2 : angFront;
-    if (mat === stylMat) {
-      mesh.updateMatrix(); const v = new THREE.Vector3(), uvA = geo.attributes.uv;
-      for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k).applyMatrix4(mesh.matrix);
-        uvA.setXY(k, (v.x - M.alb.x0) / (M.alb.w * M.alb.cell), 1 - (v.z - M.alb.z0) / (M.alb.h * M.alb.cell)); }
-      uvA.needsUpdate = true;
-    }
     mesh.castShadow = true; mesh.receiveShadow = true; grp.add(mesh);
   };
   // west front: stylobate and its steps as surveyed (worn stylobate surface at 1.86 m; risers about 0.36 m)
   const FR = M.front, FL = M.flank;
   const fx0 = FR.a0, fx1 = FR.a1;
   // the front blocks are laid along the front line; 'o' runs outward (west)
-  const frontBox = (o0, o1, top) => block(fx0, fx1, o0, o1, 0.3, top, true, stylMat, 0.04);
-  frontBox(-0.8, 0.95, 1.86); frontBox(0.95, 1.30, 1.50); frontBox(1.30, 1.65, 1.14); frontBox(1.65, 2.75, 0.78);
+  // Block joints. The survey does not resolve them and no published block lengths were found, so the usual Doric
+  // arrangement is used: two stylobate blocks to each interaxial (about 2.0 m), one centred under each column, and the
+  // step blocks breaking joint with them (joints under the column axes and midway between). See RESEARCH.md.
+  const GAP = 0.014;
+  const laid = (a0, a1, cuts, o0, o1, y0, top, frontLine) => {
+    const cs = [a0, ...cuts.filter(c => c > a0 + 0.3 && c < a1 - 0.3).sort((p, q) => p - q), a1];
+    for (let k = 0; k < cs.length - 1; k++) block(cs[k] + (k ? GAP / 2 : 0), cs[k + 1] - (k < cs.length - 2 ? GAP / 2 : 0), o0, o1, y0, top, frontLine, stylMat, 0.035);
+  };
+  const axF = M.cols.slice(0, 5).map(c => loc(c.x, c.z).af), axL = [0, ...M.cols.slice(5).map(c => loc(c.x, c.z).al)];
+  const run = (axes, lo, hi, off) => { const out = []; const ia = 4.0;
+    const all = [...axes]; let a = Math.max(...axes); while (a < hi) { a += ia; all.push(a); } a = Math.min(...axes); while (a > lo) { a -= ia; all.push(a); }
+    for (const x of all) for (const o of off) out.push(x + o); return out; };
+  const styCutsF = run(axF, fx0, fx1, [-1.0, 1.0]), stepCutsF = run(axF, fx0, fx1, [0, 2.0]);
+  laid(fx0, fx1, styCutsF, -0.8, 0.95, 0.3, 1.86, true);
+  laid(fx0, fx1, stepCutsF, 0.95, 1.30, 0.3, 1.50, true);
+  laid(fx0, fx1, styCutsF.map(c => c + 0.5), 1.30, 1.65, 0.3, 1.14, true);
+  laid(fx0, fx1, stepCutsF.map(c => c + 0.5), 1.65, 2.75, 0.3, 0.78, true);
   // south flank: the stylobate band survives (top 2.20 m); its steps are gone, the foundation below is left as surveyed
-  block(FL.a0, FL.a1, FL.inner, FL.face, 0.3, FL.top, false, stylMat, 0.04);
+  laid(FL.a0, FL.a1, run(axL, FL.a0, FL.a1, [-1.0, 1.0]), FL.inner, FL.face, 0.3, FL.top, false);
   // further along the flank three stylobate blocks survive in place (survey: tops 2.20-2.30 m)
   for (const [a0, a1, t] of M.flank_blocks) block(a0, a1, FL.inner, FL.face, 0.3, t, false, stylMat, 0.04);
 
+  // ---------- squared blocks lying loose on the platform: each from its surveyed footprint and height ----------
+  for (const [bx, bz, bw, bh, ba, b0, b1] of LU.blocks) {
+    const geo = new THREE.BoxGeometry(bw, b1 - b0, bh, Math.max(1, Math.round(bw / 0.4)), 1, Math.max(1, Math.round(bh / 0.4)));
+    const pp = geo.attributes.position, uvb = new Float32Array(pp.count * 2), nn = geo.attributes.normal;
+    for (let k = 0; k < pp.count; k++) { const ax = Math.abs(nn.getX(k)), ay = Math.abs(nn.getY(k));
+      uvb[k * 2] = ((ax > 0.5 ? pp.getZ(k) : pp.getX(k)) + bx) / 1.6; uvb[k * 2 + 1] = ((ay > 0.5 ? pp.getZ(k) : pp.getY(k)) + bz) / 1.6;
+      if (pp.getY(k) > 0) pp.setY(k, pp.getY(k) - 0.03 * (Math.sin(pp.getX(k) * 9.1 + bx) * 0.5 + 0.5)); }
+    geo.setAttribute('uv1', new THREE.BufferAttribute(uvb, 2)); geo.computeVertexNormals();
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pp.count * 3).fill(0.95), 3));
+    const mb = new THREE.Mesh(geo, stylMat); mb.position.set(bx, (b0 + b1) / 2, bz); mb.rotation.y = -ba;
+    mb.castShadow = true; mb.receiveShadow = true; grp.add(mb);
+  }
   // ---------- columns ----------
   const NFL = 20, PER = 8, NSEG = NFL * PER;
   const shaftGeo = (yb, yt, rb, rt, n) => {
@@ -101,7 +145,7 @@ export async function addApollo(THREE, scene, env) {
         pos.push(Math.cos(ang) * r, y, Math.sin(ang) * r);
         const th = ((Math.atan2(Math.sin(ang), Math.cos(ang)) + Math.PI) / (2 * Math.PI));
         uv.push((n + th) / 7, Math.min(1, Math.max(0, (y - 1.6) / 8.0)));
-        uv1.push(y / 2.4, ph * 2 * Math.PI * R / 1.2);   // grain runs along the shaft
+        uv1.push(ph * 2 * Math.PI * R / 1.4, y / 1.4);
       }
     }
     for (let h = 0; h < HS; h++) for (let s = 0; s < NSEG; s++) {
@@ -163,7 +207,7 @@ export async function addApollo(THREE, scene, env) {
       const k = i * W + j, x = g.x0 + (j + 0.5) * g.cell, z = g.z0 + (i + 0.5) * g.cell;
       pos[k * 3] = x; pos[k * 3 + 1] = GH[k] / 100; pos[k * 3 + 2] = z;
       uv[k * 2] = (x - M.alb.x0) / AWm; uv[k * 2 + 1] = 1 - (z - M.alb.z0) / AHm;
-      uv1[k * 2] = x / 2.4; uv1[k * 2 + 1] = z / 2.4;
+      uv1[k * 2] = (x + 0.8 * GH[k] / 100) / 2.4; uv1[k * 2 + 1] = (z - 0.8 * GH[k] / 100) / 2.4;   // the height shifts the uv so steep faces are not stretched
     }
     // triangles only where the survey has ground (mask)
     const mc = document.createElement('canvas'); mc.width = W; mc.height = H; const mx = mc.getContext('2d');
@@ -178,13 +222,26 @@ export async function addApollo(THREE, scene, env) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
     const gn = groundNor.clone(); gn.needsUpdate = true; gn.wrapS = gn.wrapT = THREE.RepeatWrapping; gn.channel = 1;
-    const gm = new THREE.MeshStandardMaterial({ map: alb, normalMap: gn, normalScale: new THREE.Vector2(1.0, 1.0), roughness: 0.96 });
+    // Temple Hill: pale cream limestone bedrock (Poly Haven worn_rock_natural_01) where the survey shows rock, dry tan soil
+    // (Poly Haven rocks_ground_02) elsewhere, straw where the survey shows grass; the survey colour only decides which, and its light/dark
+    const sN1 = soilN.clone(); sN1.needsUpdate = true; sN1.channel = 1;
+    const gm = new THREE.MeshStandardMaterial({ map: gW, normalMap: sN1, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.96 });
     gm.onBeforeCompile = s => {
-      s.uniforms.detailMap = { value: detail };
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D detailMap;')
-        .replace('#include <map_fragment>', `#include <map_fragment>
-          float dt = texture2D(detailMap, vNormalMapUv).r;
-          diffuseColor.rgb *= 0.98 * mix(1.0, dt * 2.0, 0.7);`);
+      Object.assign(s.uniforms, { bedD: { value: bedD }, soilD: { value: soilD }, bedN: { value: bedN } });
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D bedD; uniform sampler2D soilD; uniform sampler2D bedN; float gBed;')
+        .replace('#include <map_fragment>', `
+          vec4 wgt = texture2D(map, vMapUv);            // r bedrock, g grass, b survey light/dark
+          vec2 wuv = vNormalMapUv;                       // world metres / 2.4
+          vec3 bed = texture2D(bedD, wuv * 0.8).rgb; bed = mix(vec3(dot(bed, vec3(0.333))), bed, 0.4) * vec3(1.02, 0.98, 0.90) * 1.22;
+          vec3 soil = texture2D(soilD, wuv * 1.1).rgb; soil = mix(vec3(dot(soil, vec3(0.333))), soil, 0.75) * vec3(1.10, 1.00, 0.84) * 1.1;
+          vec3 straw = vec3(0.46, 0.41, 0.30);
+          gBed = smoothstep(0.25, 0.65, wgt.r);
+          vec3 cc = mix(soil, bed, gBed);
+          cc = mix(cc, straw * (0.75 + 0.5 * dot(soil, vec3(0.333))), 0.55 * wgt.g * (1.0 - gBed));
+          cc *= mix(1.0, clamp(wgt.b * 2.0, 0.7, 1.25), 0.6);
+          diffuseColor.rgb *= cc;`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          { vec3 bn = texture2D(bedN, vNormalMapUv * 0.8).xyz * 2.0 - 1.0; normal = normalize(mix(normal, normalize(normal + 0.6 * vec3(bn.x, bn.y, 0.0)), gBed)); }`);
     };
     const gmesh = new THREE.Mesh(geo, gm); gmesh.receiveShadow = true; grp.add(gmesh);
   }
@@ -203,5 +260,5 @@ export async function addApollo(THREE, scene, env) {
     for (const c of M.cols) if (Math.hypot(x - c.x, z - c.z) < 1.05) h = NaN;
     walkH[k] = h;
   }
-  return { group: grp, walk: { ...g, H: walkH }, plants: new Float32Array(plantsBuf) };
+  return { group: grp, walk: { ...g, H: walkH }, plants: new Float32Array(plantsBuf), rubble: LU.rubble };
 }

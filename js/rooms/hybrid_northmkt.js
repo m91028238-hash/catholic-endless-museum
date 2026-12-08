@@ -8,8 +8,8 @@
 //  - distance: real terrain (Terrarium/SRTM elevation) around the site, incl. Acrocorinth and the Gulf;
 //  - sky: Poly Haven kloofendal_43d_clear_puresky (CC0), sun matched to it.
 // The scan mesh itself is not drawn; it is the measured source for everything above.
-import { scanRoom } from './scan.js?v=20';
-import { addApollo } from './apollo_model.js?v=20';
+import { scanRoom } from './scan.js?v=21';
+import { addApollo } from './apollo_model.js?v=21';
 
 export function hybridNorthMarket(mode) {
   return {
@@ -38,7 +38,7 @@ export function hybridNorthMarket(mode) {
       const scanRoot = scene.children.find(o => !before.has(o));
 
       const base = new URL('../../assets/nm14/', import.meta.url).href;
-      const V = '?v=20';
+      const V = '?v=21';
       const base15 = new URL('../../assets/nm15/', import.meta.url).href;
       const base16 = new URL('../../assets/nm16/', import.meta.url).href;
       const base17 = new URL('../../assets/nm17/', import.meta.url).href;
@@ -293,6 +293,7 @@ export function hybridNorthMarket(mode) {
 
       const groundAt0 = (x, z) => { const j = Math.max(0, Math.min(W - 1, Math.floor((x - x0) / cell))), i = Math.max(0, Math.min(H - 1, Math.floor((z - z0) / cell))); return T[i * W + j] / 100; };
       // ---------- loose rubble where the survey shows stone beside the walls: Poly Haven rock_07 (CC0), decimated ----------
+      let rubGeoO = null, rubMatO = null;
       if (layout.rubble && layout.rubble.length) {
         const dvr = new DataView(rockBin); const rnv = dvr.getUint32(0, true), rni = dvr.getUint32(4, true);
         const rg = new THREE.BufferGeometry();
@@ -303,6 +304,7 @@ export function hybridNorthMarket(mode) {
         const rubMat = new THREE.MeshStandardMaterial({ map: rubDiff, normalMap: rubNor, color: 0xffffff, roughness: 0.95, fog: false });
         // rock_07 is a brown field stone: keep its form and surface detail, take the colour of the site's grey-cream limestone
         rubMat.onBeforeCompile = s7 => { s7.fragmentShader = s7.fragmentShader.replace('#include <map_fragment>', `vec3 rkc = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= vec3(0.74, 0.71, 0.64) * (0.55 + 1.6 * dot(rkc, vec3(0.333)));`); };
+        rubGeoO = rg; rubMatO = rubMat;
         const rim = new THREE.InstancedMesh(rg, rubMat, layout.rubble.length);
         const rm4 = new THREE.Matrix4(), rq = new THREE.Quaternion(), rs3 = new THREE.Vector3(), rp3 = new THREE.Vector3(), re = new THREE.Euler();
         layout.rubble.forEach(([rx, ry, rz, rsz, rrot], k) => {
@@ -403,6 +405,17 @@ export function hybridNorthMarket(mode) {
       // ---------- Temple of Apollo on Temple Hill (v20): modelled at real size from the survey, see apollo_model.js ----------
       const AP = await addApollo(THREE, scene, { V, maxAniso, limeDiff, limeNor, detail, groundNor });
       const apg = AP.group; apg.position.set(48.4, 5.6, 11.7); apg.rotation.y = 1.054; scene.add(apg);
+      // loose stone on the temple platform where the survey showed small lumps of stone (rock_07, half-bedded on the surveyed floor)
+      if (rubGeoO && AP.rubble.length) {
+        const ri = new THREE.InstancedMesh(rubGeoO, rubMatO, AP.rubble.length);
+        const m4r = new THREE.Matrix4(), qr = new THREE.Quaternion(), er = new THREE.Euler(), pr = new THREE.Vector3(), sr3 = new THREE.Vector3();
+        AP.rubble.forEach(([rx, ry, rz, rsz, rrot], k) => {
+          er.set(Math.sin(k * 2.3) * 0.3, rrot, Math.cos(k * 1.9) * 0.3); qr.setFromEuler(er);
+          sr3.set(rsz, rsz * (0.6 + 0.3 * Math.abs(Math.sin(k * 5.1))), rsz); pr.set(rx, ry - rsz * 0.25, rz);
+          m4r.compose(pr, qr, sr3); ri.setMatrixAt(k, m4r);
+        });
+        ri.castShadow = true; ri.receiveShadow = true; apg.add(ri);
+      }
       // the 30 m elevation model includes the temple and its hill top as a smooth bump: where the temple survey has ground,
       // the coarse terrain is kept just below the surveyed ground so it cannot show through it
       {
@@ -655,7 +668,7 @@ export function hybridNorthMarket(mode) {
             "Seven columns still stand at the south-west corner, five carrying their architrave. When St Paul came to Corinth about AD 50 and stayed eighteen months (Acts 18), the temple stood over the Roman city; he was brought before the proconsul Gallio in the forum just below.",
             "Everything here follows a measured survey of the temple as it is now: the columns, steps, stylobate and ground where they stand today, at their real size."
           ],
-          source: "Survey: Temple of Apollo, Corinth, by jamesherbst (Sketchfab, CC BY 4.0), used to measure and place every part. Dimensions: W.B. Dinsmoor, The Architecture of Ancient Greece; C.A. Pfaff, Corinth XX (ASCSA, 2003); interaxials after Andrikou (2007). Terrain: Terrarium/SRTM elevation (open data). Imagery: contains modified Copernicus Sentinel-2 data (13 Nov 2025). Acrocorinth surface: Walker & Marshall 2023, Pleiades point cloud, OpenTopography (CC BY 4.0). Village footprints: Microsoft Global ML Building Footprints and OpenStreetMap (ODbL). Land cover: ESA WorldCover 2021 v200 (CC BY 4.0). Stone: ambientCG Rock019 (CC0). Plants, textures and sky: Poly Haven (CC0)."
+          source: "Survey: Temple of Apollo, Corinth, by jamesherbst (Sketchfab, CC BY 4.0), used to measure and place every part. Dimensions: W.B. Dinsmoor, The Architecture of Ancient Greece; C.A. Pfaff, Corinth XX (ASCSA, 2003); interaxials after Andrikou (2007). Terrain: Terrarium/SRTM elevation (open data). Imagery: contains modified Copernicus Sentinel-2 data (13 Nov 2025). Acrocorinth surface: Walker & Marshall 2023, Pleiades point cloud, OpenTopography (CC BY 4.0). Village footprints: Microsoft Global ML Building Footprints and OpenStreetMap (ODbL). Land cover: ESA WorldCover 2021 v200 (CC BY 4.0). Stone: ambientCG Rock019 (CC0); Poly Haven worn_rock_natural_01, rocks_ground_02, rock_07 (CC0). Plants, textures and sky: Poly Haven (CC0)."
         };
         let curF = cell(sp.x, sp.z) ?? 6;
         room.walk = (x, z) => { const f = cell(x, z); if (f === null || Math.abs(f - curF) > 0.7) return false; curF = f; return true; };

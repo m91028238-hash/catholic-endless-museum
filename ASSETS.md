@@ -70,3 +70,6 @@ North Market (v14) modelling sources:
 ## Temple of Apollo v20 additions
 - Temple geometry, ground and column colour (assets/ap20): measured from the Temple of Apollo survey by jamesherbst (Sketchfab, CC BY 4.0). Dimensions after Dinsmoor, Pfaff (Corinth XX, 2003) and Andrikou (2007).
 - Stone grain: ambientCG Rock019 (CC0), shared with North Market.
+
+## Temple of Apollo v21 additions
+- Bedrock and porous column stone: Poly Haven worn_rock_natural_01 (CC0). Soil: Poly Haven rocks_ground_02 (CC0). Loose stone: Poly Haven rock_07 (CC0, shared with North Market).
