@@ -8,9 +8,10 @@
 //  - distance: real terrain (Terrarium/SRTM elevation) around the site, incl. Acrocorinth and the Gulf;
 //  - sky: Poly Haven kloofendal_43d_clear_puresky (CC0), sun matched to it.
 // The scan mesh itself is not drawn; it is the measured source for everything above.
-import { scanRoom } from './scan.js?v=19';
+import { scanRoom } from './scan.js?v=20';
+import { addApollo } from './apollo_model.js?v=20';
 
-export function hybridNorthMarket() {
+export function hybridNorthMarket(mode) {
   return {
     async build(THREE, scene, renderer, opts) {
       const scanCfg = {
@@ -37,7 +38,7 @@ export function hybridNorthMarket() {
       const scanRoot = scene.children.find(o => !before.has(o));
 
       const base = new URL('../../assets/nm14/', import.meta.url).href;
-      const V = '?v=19';
+      const V = '?v=20';
       const base15 = new URL('../../assets/nm15/', import.meta.url).href;
       const base16 = new URL('../../assets/nm16/', import.meta.url).href;
       const base17 = new URL('../../assets/nm17/', import.meta.url).href;
@@ -281,7 +282,10 @@ export function hybridNorthMarket() {
       stoneMat.onBeforeCompile = s => {
         s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
           vec3 dtx = texture2D(map, vMapUv).rgb;   // ambientCG Rock019 weathered limestone (CC0), tinted by the survey colour
-          diffuseColor.rgb *= mix(vec3(1.0), dtx / vec3(0.70, 0.70, 0.66), 0.85);`);
+          diffuseColor.rgb *= mix(vec3(1.0), dtx / vec3(0.70, 0.70, 0.66), 0.85);
+          { float lq = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = min(mix(vec3(lq), diffuseColor.rgb, 0.5) * vec3(2.25, 2.2, 2.0), vec3(0.92)); }   // v20: pale cream limestone as in the site photo (ref/northmkt/0.jpg)`)
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(0.40, 0.40, 0.42);   // v20: bright skylight and bounce off the pale stone, so stacks in shade stay as light as in the photo`);
       };
       const blocks = new THREE.Mesh(bg, stoneMat);
       blocks.castShadow = true; blocks.receiveShadow = true;
@@ -396,7 +400,27 @@ export function hybridNorthMarket() {
         g.setIndex(new THREE.BufferAttribute(I, 1));
         return g;
       };
-      const plantData = new Float32Array(plantsBin);
+      // ---------- Temple of Apollo on Temple Hill (v20): modelled at real size from the survey, see apollo_model.js ----------
+      const AP = await addApollo(THREE, scene, { V, maxAniso, limeDiff, limeNor, detail, groundNor });
+      const apg = AP.group; apg.position.set(48.4, 5.6, 11.7); apg.rotation.y = 1.054; scene.add(apg);
+      // the 30 m elevation model includes the temple and its hill top as a smooth bump: where the temple survey has ground,
+      // the coarse terrain is kept just below the surveyed ground so it cannot show through it
+      {
+        const W = AP.walk, cA = Math.cos(1.054), sA = Math.sin(1.054); let moved = 0;
+        for (let k = 0; k < fp.length / 3; k++) {
+          const px = fp[k * 3] - 48.4, pz = fp[k * 3 + 2] - 11.7;
+          const lx = px * cA - pz * sA, lz = px * sA + pz * cA;
+          const j0 = Math.floor((lx - W.x0) / W.cell), i0 = Math.floor((lz - W.z0) / W.cell);
+          if (i0 < -14 || j0 < -14 || i0 >= W.h + 14 || j0 >= W.w + 14) continue;
+          let mn = Infinity;
+          for (let i = Math.max(0, i0 - 14); i <= Math.min(W.h - 1, i0 + 14); i += 2) for (let j = Math.max(0, j0 - 14); j <= Math.min(W.w - 1, j0 + 14); j += 2) {
+            const h = W.H[i * W.w + j]; if (h === h && h < mn) mn = h;
+          }
+          if (mn < Infinity && fp[k * 3 + 1] > mn + 5.6 - 0.3) { fp[k * 3 + 1] = mn + 5.6 - 0.3; moved++; }
+        }
+        if (moved) { fg.attributes.position.needsUpdate = true; fg.computeVertexNormals(); }
+      }
+      const plantData = (() => { const a = new Float32Array(plantsBin), b = AP.plants, c = new Float32Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; })();
       const nP = plantData.length / 7;
       const kinds = [
         { geo: plantGeo(grassBin), tex: grassTex, base: 2.0, dry: new THREE.Color(0.93, 0.82, 0.58), green: new THREE.Color(0.70, 0.71, 0.56) },
@@ -607,24 +631,40 @@ export function hybridNorthMarket() {
         }
       }
 
-      // ---------- Temple of Apollo on Temple Hill: the jamesherbst survey of the temple (CC BY 4.0, also used by its own room),
-      // seven standing monolithic Doric columns with their architrave as they stand today. Placed at the centre of the
-      // OpenStreetMap "Temple of Apollo" way (48.4 m south, 11.7 m west of this survey's origin), its long axis on the
-      // same 70-degree bearing as OSM gives, standing columns at the west end; ground level from the survey terrace / DEM.
-      try {
-        const { GLTFLoader, MeshoptDecoder } = await import('three');
-        const ap = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../../assets/scans/apollo.glb', import.meta.url).href + '?v=8');
-        ap.scene.traverse(m => {
-          if (!m.isMesh) return;
-          const src = m.material, map = src.map;
-          if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = maxAniso; map.needsUpdate = true; }
-          const hasVC = !!m.geometry.getAttribute('color');
-          m.material = new THREE.MeshBasicMaterial({ map, color: 0xffffff, vertexColors: hasVC, side: THREE.DoubleSide, fog: true });
-        });
-        const apg = new THREE.Group(); apg.add(ap.scene);
-        apg.position.set(48.4, 5.6, 11.7); apg.rotation.y = 1.054;
-        scene.add(apg);
-      } catch (e) { console.warn('temple scan not loaded', e); }
+      if (mode === 'apollo') {
+        // ---------- Temple of Apollo room: walk on the modelled temple platform ----------
+        const TX = 48.4, TY = 5.6, TZ = 11.7, cr = Math.cos(1.054), sr = Math.sin(1.054);
+        const toW = (x, z) => ({ x: x * cr + z * sr + TX, z: -x * sr + z * cr + TZ });
+        const toL = (x, z) => { const px = x - TX, pz = z - TZ; return { x: px * cr - pz * sr, z: px * sr + pz * cr }; };
+        const W = AP.walk;
+        const cell = (x, z) => { const l = toL(x, z); const j = Math.floor((l.x - W.x0) / W.cell), i = Math.floor((l.z - W.z0) / W.cell);
+          if (i < 0 || j < 0 || i >= W.h || j >= W.w) return null; const h = W.H[i * W.w + j]; return Number.isNaN(h) ? null : h + TY; };
+        const sp = toW(-10.0, 24.0), tg = toW(-20.0, 15.0), yawW = Math.atan2(-(tg.x - sp.x), -(tg.z - sp.z));
+        const dP = toW(-18.4, 27.04), dM = toW(-6.0, 22.0);
+        room.spawn = { x: sp.x, z: sp.z, yaw: yawW, pitch: 0.16 };
+        room.doors = [
+          { x: dP.x, z: dP.z, r: 1.5, lx: dP.x, lz: dP.z, label: "On to: Fountain of Peirene", sub: "Corinth", to: "cor_peirene" },
+          { x: dM.x, z: dM.z, r: 1.3, lx: dM.x, lz: dM.z, label: "Back to the timeline", to: "menu" }
+        ];
+        room.spots = [{ x: sp.x, z: sp.z, r: 30, title: "Temple of Apollo: seven standing Doric columns, mid-6th century BC" }];
+        room.defaultNote = "Temple of Apollo, Ancient Corinth";
+        room.plaque = {
+          title: "Temple of Apollo, Ancient Corinth",
+          text: [
+            "Built about 560-540 BC on the low hill above the agora, this was one of the oldest Doric temples in Greece: 6 by 15 columns on a stylobate about 21.5 m by 53.8 m. Each column is a single block of limestone, about 7.2 m high, once covered in fine white stucco.",
+            "Seven columns still stand at the south-west corner, five carrying their architrave. When St Paul came to Corinth about AD 50 and stayed eighteen months (Acts 18), the temple stood over the Roman city; he was brought before the proconsul Gallio in the forum just below.",
+            "Everything here follows a measured survey of the temple as it is now: the columns, steps, stylobate and ground where they stand today, at their real size."
+          ],
+          source: "Survey: Temple of Apollo, Corinth, by jamesherbst (Sketchfab, CC BY 4.0), used to measure and place every part. Dimensions: W.B. Dinsmoor, The Architecture of Ancient Greece; C.A. Pfaff, Corinth XX (ASCSA, 2003); interaxials after Andrikou (2007). Terrain: Terrarium/SRTM elevation (open data). Imagery: contains modified Copernicus Sentinel-2 data (13 Nov 2025). Acrocorinth surface: Walker & Marshall 2023, Pleiades point cloud, OpenTopography (CC BY 4.0). Village footprints: Microsoft Global ML Building Footprints and OpenStreetMap (ODbL). Land cover: ESA WorldCover 2021 v200 (CC BY 4.0). Stone: ambientCG Rock019 (CC0). Plants, textures and sky: Poly Haven (CC0)."
+        };
+        let curF = cell(sp.x, sp.z) ?? 6;
+        room.walk = (x, z) => { const f = cell(x, z); if (f === null || Math.abs(f - curF) > 0.7) return false; curF = f; return true; };
+        room.floorAt = (x, z) => { const f = cell(x, z); return f === null ? curF : f; };
+        room.snap = (x, z) => { const f = cell(x, z); if (f !== null) curF = f; return curF; };
+        room.reset = () => { curF = cell(sp.x, sp.z) ?? 6; };
+        for (const d of room.doors) d.ly = (cell(d.x, d.z) ?? curF) + 2.35;
+        for (const s of room.spots) s.y = (cell(s.x, s.z) ?? curF) + 2;
+      }
       return room;
     }
   };

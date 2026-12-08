@@ -66,3 +66,7 @@ North Market (v14) modelling sources:
 
 ## North Market v19 additions
 - Rubble stones: Poly Haven rock_07 (CC0), decimated to 600 triangles, recoloured to the site limestone.
+
+## Temple of Apollo v20 additions
+- Temple geometry, ground and column colour (assets/ap20): measured from the Temple of Apollo survey by jamesherbst (Sketchfab, CC BY 4.0). Dimensions after Dinsmoor, Pfaff (Corinth XX, 2003) and Andrikou (2007).
+- Stone grain: ambientCG Rock019 (CC0), shared with North Market.
