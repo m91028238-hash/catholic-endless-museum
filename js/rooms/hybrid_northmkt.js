@@ -8,9 +8,9 @@
 //  - distance: real terrain (Terrarium/SRTM elevation) around the site, incl. Acrocorinth and the Gulf;
 //  - sky: Poly Haven kloofendal_43d_clear_puresky (CC0), sun matched to it.
 // The scan mesh itself is not drawn; it is the measured source for everything above.
-import { scanRoom } from './scan.js?v=26';
-import { addApollo } from './apollo_model.js?v=26';
-import { addPeirene } from './peirene_model.js?v=26';
+import { scanRoom } from './scan.js?v=27';
+import { addApollo } from './apollo_model.js?v=27';
+import { addPeirene } from './peirene_model.js?v=27';
 
 export function hybridNorthMarket(mode) {
   return {
@@ -39,7 +39,7 @@ export function hybridNorthMarket(mode) {
       const scanRoot = scene.children.find(o => !before.has(o));
 
       const base = new URL('../../assets/nm14/', import.meta.url).href;
-      const V = '?v=26';
+      const V = '?v=27';
       const base15 = new URL('../../assets/nm15/', import.meta.url).href;
       const base16 = new URL('../../assets/nm16/', import.meta.url).href;
       const base17 = new URL('../../assets/nm17/', import.meta.url).href;
@@ -456,7 +456,14 @@ export function hybridNorthMarket(mode) {
         }
         if (moved) { fg.attributes.position.needsUpdate = true; fg.computeVertexNormals(); }
       }
-      const plantData = (() => { const a = new Float32Array(plantsBin), b = AP.plants, c = new Float32Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; })();
+      const plantData = (() => {
+        const a = new Float32Array(plantsBin), b = AP.plants;
+        let pe = new Float32Array(0);
+        if (PE) {   // Peirene's sparse plants (survey colour shows vegetation), from the model frame to the world
+          const cr = Math.cos(PT.r), sr = Math.sin(PT.r), q = PE.plants; pe = new Float32Array(q.length);
+          for (let k = 0; k < q.length; k += 7) { pe.set(q.subarray(k, k + 7), k); pe[k] = q[k] * cr + q[k + 2] * sr + PT.x; pe[k + 1] = q[k + 1] + PT.y; pe[k + 2] = -q[k] * sr + q[k + 2] * cr + PT.z; }
+        }
+        const c = new Float32Array(a.length + b.length + pe.length); c.set(a); c.set(b, a.length); c.set(pe, a.length + b.length); return c; })();
       const nP = plantData.length / 7;
       const kinds = [
         { geo: plantGeo(grassBin), tex: grassTex, base: 2.0, dry: new THREE.Color(0.93, 0.82, 0.58), green: new THREE.Color(0.70, 0.71, 0.56) },

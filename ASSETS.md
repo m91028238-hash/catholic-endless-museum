@@ -84,3 +84,6 @@ North Market (v14) modelling sources:
 
 ## Fountain of Peirene v24 additions
 - Facade weathering grain and half-column stone: Poly Haven worn_rock_natural_01 (CC0) and ambientCG Rock019 (CC0), both already in the repo.
+
+## Fountain of Peirene v27 additions
+- Plants: Poly Haven grass_bermuda_01 and weed_plant_02 (CC0), shared with North Market; positions from the survey colour (CC BY 4.0, CyArk/vashar).

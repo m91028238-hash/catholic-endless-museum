@@ -405,3 +405,9 @@ The survey now fixes positions and heights only; nothing of it is drawn as a sof
 - **Behind the facade top.** The smooth survey wall face of the terrace (above 6.2 m) is drawn as small rubble (stones about 0.25-0.8 m), as in the photographs; its shape is still the survey's.
 - **Half-column.** Smooth normals and sky-lit shading across the curve, so its roundness reads in the shade of the facade. Its profile stays the surveyed one (0.68 m chord, 0.17 m projection): **a full half-column of that width would project 0.34 m, which the survey does not show**, so it is drawn worn back as it survives.
 - **Upper storey.** Each surveyed block's place above 5.2 m is filled with irregular rubble stones of mixed size (1-2 rows, stones 0.25-0.9 m wide), with uneven faces, gaps and broken tops. Where stone stands comes from the survey; the stones themselves are not surveyed.
+
+## Fountain of Peirene v27 (Dec 2026)
+- **White square at the top left of the facade.** It was sky showing through the gaps between small rubble stones, where the survey holds only scattered fragments. Survey fragments with no stone under or beside them are no longer drawn, and a dark backing sits behind the upper-storey stones so joints show mortar, not sky. Chamfers on small stones are capped at 20% of their size.
+- **Free-standing columns.** Same limestone and weathering as the facade (patches, rain streaks, grime low down), by eye from the photographs; their size and positions are unchanged (survey).
+- **Colour.** The wall buff is toned from orange toward buff-cream (by eye against research/c1/ref/peirene).
+- **Plants.** 107 sparse grass and weed instances (Poly Haven, CC0, pale December) placed only where the survey's own colour is green (assets/pe23/plants.bin, research/c1/pe23/plants.py). **Whether they sit on wall tops or in the court depends on where the survey shows green; they were not placed to match individual photographs.**
