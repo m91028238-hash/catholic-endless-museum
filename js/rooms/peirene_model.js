@@ -224,7 +224,7 @@ export async function addPeirene(THREE, scene, env) {
         quad([tl - 0.01, A.sill + 0.006, ZB], [tl - 0.01, A.sill + 0.006, zf + 0.04], [tr + 0.01, A.sill + 0.006, zf + 0.04], [tr + 0.01, A.sill + 0.006, ZB], [0, 1, 0], [0, 0], [1, 0], [1, 1], [0, 1], c2);
         quad([ac - 0.97, A.sill, ZB], [tl, A.sill, ZB], [tl, A.cr + 0.05, ZB], [ac - 0.97, A.cr + 0.05, ZB], [0, 0, 1], [0, 0], [1, 0], [1, 1], [0, 1], c2);
         quad([tr, A.sill, ZB], [ac + 0.97, A.sill, ZB], [ac + 0.97, A.cr + 0.05, ZB], [tr, A.cr + 0.05, ZB], [0, 0, 1], [0, 0], [1, 0], [1, 1], [0, 1], c2); }
-      const d0 = ZB, d1 = ZB + 4.0, xl = ac - 0.97, xr = ac + 0.97, yl = A.sill, yh = A.cr + 0.05, ch = [0.012, 0.011, 0.01];
+      const d0 = ZB, d1 = ZB + 0.9, xl = ac - 0.97, xr = ac + 0.97, yl = A.sill, yh = A.cr + 0.05, ch = [0.012, 0.011, 0.01];
       quad([xl, yl, d1], [xr, yl, d1], [xr, yh, d1], [xl, yh, d1], [0, 0, -1], [0, 0], [1, 0], [1, 1], [0, 1], ch);
       quad([xl, yl, d0], [xl, yl, d1], [xl, yh, d1], [xl, yh, d0], [1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], ch.map(v => v * 1.6));
       quad([xr, yl, d1], [xr, yl, d0], [xr, yh, d0], [xr, yh, d1], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], ch.map(v => v * 1.6));
