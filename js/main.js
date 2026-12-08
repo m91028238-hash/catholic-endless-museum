@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { CENTURIES } from './periods.js?v=13';
+import { CENTURIES } from './periods.js?v=14';
 const EYE=2.05, SPEED=3.1, RUN=1.0; // adult eye height; long, quick stride (m/s)
-const V=13;
+const V=14;
 const ROOMS={
-  cor_apollo:()=>import('./rooms/cor_apollo.js?v=13'),
-  cor_peirene:()=>import('./rooms/cor_peirene.js?v=13'),
-  cor_northmkt:()=>import('./rooms/cor_northmkt.js?v=13'),
-  va_laterizio:()=>import('./rooms/va_laterizio.js?v=13'),
-  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=13'),
-  sg_chapel:()=>import('./rooms/sg_chapel.js?v=13'),
-  sg_bishops:()=>import('./rooms/sg_bishops.js?v=13')
+  cor_apollo:()=>import('./rooms/cor_apollo.js?v=14'),
+  cor_peirene:()=>import('./rooms/cor_peirene.js?v=14'),
+  cor_northmkt:()=>import('./rooms/cor_northmkt.js?v=14'),
+  va_laterizio:()=>import('./rooms/va_laterizio.js?v=14'),
+  sg_vestibule:()=>import('./rooms/sg_vestibule.js?v=14'),
+  sg_chapel:()=>import('./rooms/sg_chapel.js?v=14'),
+  sg_bishops:()=>import('./rooms/sg_bishops.js?v=14')
 };
 const $=s=>document.querySelector(s);
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;

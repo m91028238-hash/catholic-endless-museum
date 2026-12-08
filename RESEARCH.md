@@ -188,3 +188,62 @@ tokenless download; texture size unknown); Western Wall / Kotel scans (CC BY
 / CC BY-NC, not in Objaverse). Capernaum / Jerusalem hits were reconstructions
 or artefacts, not site surveys. Cenchreae atlas meshes are ~4,000 faces, too
 coarse. 1st century remains 4 of 10. 2nd century was not newly filled.
+
+## v14 — North Market rebuilt from the survey (no Grok Build)
+
+Replaces Build's v10–v13 hybrid, whose walls, column stumps, slabs and shrubs were placed with
+`Math.random()` and did not correspond to anything on site.
+
+Method: every modelled element is traced from the jamesherbst survey of the site
+("North Markets at Corinth", CC BY 4.0), which shows the excavated south range of the market as it
+is today. Checked against Commons "C3.15 Altkórinthos, Nord-Stoa" (Falk2, CC BY-SA 4.0, taken from
+the modern road across the market, Temple of Apollo about 30 m south): same gutter, same corrugated
+sheets on the colonnade floor, same row of shop partitions in squared blocks, scarp behind.
+Tools and intermediate files: `research/c1/nm14/` (topview.html renders the survey orthographically
+at 2.5 cm/px; proc2.py derives terrain, blocks, gutter and covers; dem.py/dem2.py the distant terrain).
+
+- Ground: the survey height grid (10 cm cells, the same grid the walk uses), shown as a 280k-vertex
+  mesh, coloured with the survey's own top-down colour (assets/nm14/albedo.jpg). Sharpness comes from a
+  world-scale grain and normal map from Poly Haven dry_ground_rocks (CC0); steep faces use grain projected
+  along the face (Poly Haven rock_boulder_dry, CC0) so nothing is stretched.
+- Walls: wherever the survey stands more than 0.3 m above its local floor (shop partitions, front piers,
+  back wall, loose blocks on the slope of Temple Hill), individual squared blocks are laid in courses of
+  0.46 m, joints staggered, up to the surveyed height and only inside the surveyed footprint.
+  Each block takes its colour from the survey at that spot, desaturated toward the pale grey-cream
+  poros seen in the photograph (the survey's colours run warm). 663 blocks in the shop range plus 488
+  in the back (retaining) wall against Temple Hill, plus the gutter kerbs.
+- Gutter: the white kerb blocks and channel measured from the survey's orthophoto: east–west run
+  0.62 m kerb + 0.2 m channel, 36.3 m long; short returns at both ends with two kerbs either side of a
+  narrow channel.
+- Covers: the three corrugated sheets near the west end and the large sheeted area on the court
+  side, at their surveyed size, position and angle (modern site protection, present in the photograph).
+- The survey mesh itself is no longer drawn at all; it is only the measured source.
+- Trees: the three trees at the edges of the survey (north-east corner by the road, west end, south-west slope)
+  are not shown. The survey captures them only as shapeless blobs, their species cannot be confirmed,
+  and no open tree model light enough for a phone matched them. Their ground is shown bare.
+- Distance: real terrain from open elevation data (Mapzen/AWS Terrarium tiles, SRTM-derived), out to
+  14 km, compressed radially beyond 300 m so it fits the camera range while keeping its true bearing
+  and elevation angle (Acrocorinth, the Gulf of Corinth).
+- Sky and sun: Poly Haven kloofendal_43d_clear_puresky (CC0); sun 43° up, from the same direction as
+  in the HDRI.
+
+Uncertainties (not invented, stated here):
+- Orientation: the survey is not georeferenced. South is taken as the uphill side (Temple Hill),
+  i.e. scan +x; this sets which way the distant terrain and Acrocorinth lie. A mirror or a few degrees
+  of error is possible.
+- Course height 0.46 m and block length 1.1 m are typical of the Roman poros masonry seen in the
+  photograph; the survey (about 4 cm colour, 10 cm height) cannot resolve individual joints.
+- Gutter kerb lengths (1.25 m) are read from the orthophoto joints, which are faint.
+- The modern village, fences and houses around the site are not modelled; beyond the survey edge only
+  bare terrain is shown, coloured generically (dry ground / olive groves / rock / sea).
+- Small shrubs on the scarps are omitted for the same reason as the trees.
+- The scarp face colour cannot be read from a top-down survey; it uses a dry-earth brown mixed with
+  the survey colour at the top of the face.
+- Survey clean-up: thin fins narrower than about 2 m standing more than 0.15 m proud of the ground
+  (shrubs, edge noise) were levelled, except where stone is modelled. Where that left a stone without
+  support (24 blocks) the survey ground under it was restored rather than the stone removed.
+- Outside the survey footprint and under the three removed tree crowns there is no measured ground;
+  it is filled with a smooth surface interpolated from the measured ground around it, and these zones
+  read as smooth earth banks. The real banks carry grass, scrub and the village edge.
+- The distant terrain is 30 m elevation data on a coarse polar mesh, so hills such as Acrocorinth
+  read as smooth faceted forms without rock detail.

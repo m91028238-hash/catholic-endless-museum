@@ -40,3 +40,11 @@ https://huggingface.co/datasets/allenai/objaverse
   https://sketchfab.com/3d-models/9a25a4af99f846b28bc87e27914751c3
 - "Via Appia Antica – Laterizio I & II" by Mapping the Via Appia, CC BY 4.0
   https://sketchfab.com/3d-models/8a94931d79f2425384a8195379b3fe08
+
+North Market (v14) modelling sources:
+- Heights, layout and colour: the jamesherbst survey above (CC BY 4.0), traced, not altered.
+- Textures: Poly Haven dry_ground_rocks, rock_boulder_dry, worn_corrugated_iron (CC0) https://polyhaven.com
+- Sky: Poly Haven kloofendal_43d_clear_puresky (CC0)
+- Distant terrain: Terrarium elevation tiles (Mapzen / AWS Open Data; SRTM, NASA) https://registry.opendata.aws/terrain-tiles/
+- Reference photograph: "C3.15 Altkórinthos, Nord-Stoa" by Falk2, CC BY-SA 4.0 (Wikimedia Commons)
+- History: Corinth Computer Project (University of Pennsylvania); R.L. Scranton, Corinth I.iii (1951)
