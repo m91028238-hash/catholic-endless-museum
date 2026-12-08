@@ -54,3 +54,7 @@ North Market (v14) modelling sources:
 - Microsoft Global ML Building Footprints (ODbL): village house footprints round Ancient Corinth.
 - OpenStreetMap contributors (ODbL): site polygons used to georeference the survey and exclude the excavations.
 - Elevation: Mapzen/AWS Terrarium tiles (SRTM-derived, open data).
+
+## North Market v17 additions
+- Land cover for the plain beyond the site (field colours, olive grove placement, village thinning): ESA WorldCover 2021 v200, 10 m (Zanaga et al. 2022), CC BY 4.0. Credited in the room's source line.
+- Roof tiles and render: Poly Haven clay_roof_tiles_02 (CC0), procedural window/door openings (no external asset).

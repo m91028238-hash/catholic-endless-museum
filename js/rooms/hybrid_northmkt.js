@@ -8,7 +8,7 @@
 //  - distance: real terrain (Terrarium/SRTM elevation) around the site, incl. Acrocorinth and the Gulf;
 //  - sky: Poly Haven kloofendal_43d_clear_puresky (CC0), sun matched to it.
 // The scan mesh itself is not drawn; it is the measured source for everything above.
-import { scanRoom } from './scan.js?v=16';
+import { scanRoom } from './scan.js?v=17';
 
 export function hybridNorthMarket() {
   return {
@@ -29,7 +29,7 @@ export function hybridNorthMarket() {
             "You stand in the colonnade of the south range. Beside you runs the stone gutter at the colonnade's edge; across it stands the row of shops, their partition walls and piers built of squared blocks, set against the slope of Temple Hill. The corrugated sheets on the ground cover excavated areas today.",
             "Everything here follows a measured survey of the site as it is now: walls only where stone survives, at the height it survives."
           ],
-          source: "Survey: North Market, Corinth, by jamesherbst (Sketchfab, CC BY 4.0). History: Corinth Computer Project (Univ. of Pennsylvania); R.L. Scranton, Corinth I.iii (1951) 180-194. Terrain: Terrarium/SRTM elevation (open data). Temple of Apollo: survey by jamesherbst (CC BY 4.0). Village footprints: Microsoft Global ML Building Footprints and OpenStreetMap (ODbL). Plants, textures and sky: Poly Haven (CC0)."
+          source: "Survey: North Market, Corinth, by jamesherbst (Sketchfab, CC BY 4.0). History: Corinth Computer Project (Univ. of Pennsylvania); R.L. Scranton, Corinth I.iii (1951) 180-194. Terrain: Terrarium/SRTM elevation (open data). Temple of Apollo: survey by jamesherbst (CC BY 4.0). Village footprints: Microsoft Global ML Building Footprints and OpenStreetMap (ODbL). Land cover: ESA WorldCover 2021 v200 (CC BY 4.0). Plants, textures and sky: Poly Haven (CC0)."
         }
       };
       const before = new Set(scene.children);
@@ -37,9 +37,10 @@ export function hybridNorthMarket() {
       const scanRoot = scene.children.find(o => !before.has(o));
 
       const base = new URL('../../assets/nm14/', import.meta.url).href;
-      const V = '?v=16';
+      const V = '?v=17';
       const base15 = new URL('../../assets/nm15/', import.meta.url).href;
       const base16 = new URL('../../assets/nm16/', import.meta.url).href;
+      const base17 = new URL('../../assets/nm17/', import.meta.url).href;
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
       const texLoader = new THREE.TextureLoader();
       const tex = (f, srgb, rep) => new Promise((res, rej) => texLoader.load(base + f + V, t => {
@@ -57,19 +58,20 @@ export function hybridNorthMarket() {
         res(t);
       }, undefined, rej));
       const bin15 = f => fetch(base15 + f + V).then(r => r.arrayBuffer());
+      const bin17 = f => fetch(new URL('../../assets/nm17/', import.meta.url).href + f + V).then(r => r.arrayBuffer());
       const [rockDiff, rockNor, hillDiff, hillNor, plasterDiff, roofDiff, roofNor, grassTex, weedTex, shrubTex,
-        grassBin, weedBin, shrubBin, plantsBin, houses] = await Promise.all([
+        grassBin, weedBin, shrubBin, plantsBin, houses, olivesBin] = await Promise.all([
         tex15('rock_diff.jpg', true, true), tex15('rock_nor.jpg', false, true), tex15('hill_diff.jpg', true, true), tex15('hill_nor.jpg', false, true),
         tex15('plaster_diff.jpg', true, true), tex15('roof_diff.jpg', true, true), tex15('roof_nor.jpg', false, true),
         tex15('grass.png', true, false), tex15('weed.png', true, false), tex15('shrub.png', true, false),
-        bin15('grass.bin'), bin15('weed.bin'), bin15('shrub.bin'), bin15('plants.bin'),
-        fetch(base15 + 'houses.json' + V).then(r => r.json())
+        bin15('grass.bin'), bin15('weed.bin'), bin15('shrub.bin'), bin17('plants.bin'),
+        fetch(base17 + 'houses.json' + V).then(r => r.json()), fetch(base17 + 'olives.bin' + V).then(r => r.arrayBuffer())
       ]);
       const [layout, terrBuf, farMeta, farBuf, albedo, detail, groundNor, stoneNor, ironDiff, sky] = await Promise.all([
         fetch(base + 'layout.json' + V).then(r => r.json()),
         fetch(base + 'terrain.bin' + V).then(r => r.arrayBuffer()),
-        fetch(base16 + 'far.json' + V).then(r => r.json()),
-        fetch(base16 + 'far.bin' + V).then(r => r.arrayBuffer()),
+        fetch(base17 + 'far.json' + V).then(r => r.json()),
+        fetch(base17 + 'far.bin' + V).then(r => r.arrayBuffer()),
         tex('albedo.jpg', true, false), tex('detail.jpg', false, true), tex('ground_nor.jpg', false, true),
         tex('stone_nor.jpg', false, true), tex('iron_diff.jpg', true, true), tex('sky.jpg', true, false)
       ]);
@@ -156,7 +158,7 @@ export function hybridNorthMarket() {
         s.uniforms.rockNorMap = { value: rockNor };
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
           .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed,1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D detailMap; uniform sampler2D rockMap; uniform sampler2D rockNorMap; varying vec3 vWp; varying vec3 vWn;')
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D detailMap; uniform sampler2D rockMap; uniform sampler2D rockNorMap; varying vec3 vWp; varying vec3 vWn; vec3 vRockLift = vec3(0.0);')
           .replace('#include <map_fragment>', `#include <map_fragment>
             vec3 an = abs(normalize(vWn)); an = pow(an, vec3(4.0)); an /= (an.x + an.y + an.z);
             float dt = texture2D(detailMap, vWp.xz / 2.4).r * an.y + texture2D(detailMap, vWp.zy / 2.4).g * an.x + texture2D(detailMap, vWp.xy / 2.4).g * an.z;
@@ -171,8 +173,12 @@ export function hybridNorthMarket() {
             diffuseColor.rgb *= mix(1.0, mix(dt, 0.5 * (dts + dst), steep) * 2.0, 0.9);
             // cut faces of the excavation (vertical scarps behind the shops and round the court): bedded rock, as in the photographs
             float rockF = 1.0 - smoothstep(0.42, 0.68, abs(normalize(vWn).y));
-            vec3 rk = texture2D(rockMap, fuv / 2.6).rgb; rk = mix(vec3(dot(rk, vec3(0.3, 0.5, 0.2))), rk, 0.3) * vec3(1.06, 1.02, 0.93) * 1.12;
-            diffuseColor.rgb = mix(diffuseColor.rgb, rk, rockF);`)
+            vec3 nR = abs(normalize(vWn)); float wbx = pow(nR.z, 8.0) + 1e-4, wbz = pow(nR.x, 8.0) + 1e-4;
+            vec3 rk = (texture2D(rockMap, vWp.xy / 2.6).rgb * wbx + texture2D(rockMap, vWp.zy / 2.6).rgb * wbz) / (wbx + wbz);
+            rk = mix(vec3(dot(rk, vec3(0.3, 0.5, 0.2))), rk, 0.3) * vec3(1.06, 1.02, 0.93) * 1.25;
+            diffuseColor.rgb = mix(diffuseColor.rgb, rk, rockF);
+            vRockLift = rk * rockF;`)
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vRockLift * 0.22;')
           .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - smoothstep(0.35, 0.7, 1.0 - abs(normalize(vWn).y)));') + `
           {
             vec3 wn = normalize(vWn);
@@ -183,7 +189,7 @@ export function hybridNorthMarket() {
               vec2 fuv2 = vec2(dot(vWp.xz, vec2(-hn2.y, hn2.x)), vWp.y);
               float rockF2 = 1.0 - smoothstep(0.42, 0.68, abs(wn.y));
               vec3 tF = mix(texture2D(normalMap, fuv2 / 1.7).xyz, texture2D(rockNorMap, fuv2 / 2.6).xyz, rockF2) * 2.0 - 1.0;
-              vec3 nw = normalize(wn + 1.4 * (tg * tF.x + vec3(0.0, 1.0, 0.0) * tF.y));
+              vec3 nw = normalize(wn + 1.4 * (1.0 - 0.75 * rockF2) * (tg * tF.x + vec3(0.0, 1.0, 0.0) * tF.y));
               normal = normalize(mix(normal, normalize((viewMatrix * vec4(nw, 0.0)).xyz), st));
             }
           }`);
@@ -300,7 +306,7 @@ export function hybridNorthMarket() {
             vec3 tA = texture2D(map, vFp.xz / 38.0).rgb, tB = texture2D(map, vFp.xz / 260.0).rgb;
             vec3 tt = mix(tA, tB, smoothstep(120.0, 500.0, fd));
             float tl = dot(tt, vec3(0.333));
-            diffuseColor.rgb *= mix(vec3(1.0), tt / max(tl, 0.05) * (0.55 + 0.9 * tl), 0.7 * (1.0 - vCl));
+            diffuseColor.rgb *= mix(1.0, 0.55 + 0.9 * tl, 0.6 * (1.0 - vCl));
             // limestone cliff bands of Acrocorinth (where photographs show cliffs): bedded rock, vertical projection
             vec3 wnF = normalize(cross(dFdx(vFp), dFdy(vFp)));
             vec2 cuv = vec2(dot(vFp.xz, normalize(vec2(-wnF.z, wnF.x) + 1e-4)), vFp.y) / 22.0;
@@ -324,6 +330,7 @@ export function hybridNorthMarket() {
         const I = nv < 65536 ? new Uint16Array(buf.slice(o, o + ni * 2)) : new Uint32Array(buf.slice(o, o + ni * 4));
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+        for (let k = 0; k < nv; k++) { Nn[k * 3] = 0; Nn[k * 3 + 1] = 1; Nn[k * 3 + 2] = 0; }  // lit like the ground: no dark backfaces
         g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3));
         g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
         g.setIndex(new THREE.BufferAttribute(I, 1));
@@ -332,8 +339,8 @@ export function hybridNorthMarket() {
       const plantData = new Float32Array(plantsBin);
       const nP = plantData.length / 7;
       const kinds = [
-        { geo: plantGeo(grassBin), tex: grassTex, base: 3.0, dry: new THREE.Color(0.86, 0.72, 0.46), green: new THREE.Color(0.52, 0.56, 0.42) },
-        { geo: plantGeo(weedBin), tex: weedTex, base: 3.2, dry: new THREE.Color(0.62, 0.64, 0.50), green: new THREE.Color(0.46, 0.55, 0.36) },
+        { geo: plantGeo(grassBin), tex: grassTex, base: 2.0, dry: new THREE.Color(0.93, 0.82, 0.58), green: new THREE.Color(0.70, 0.71, 0.56) },
+        { geo: plantGeo(weedBin), tex: weedTex, base: 2.2, dry: new THREE.Color(0.78, 0.76, 0.60), green: new THREE.Color(0.62, 0.66, 0.50) },
         { geo: plantGeo(shrubBin), tex: shrubTex, base: 2.2, dry: new THREE.Color(1.35, 1.15, 0.7), green: new THREE.Color(1, 1, 0.85) }
       ];
       const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc3 = new THREE.Vector3(), ps3 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
@@ -344,7 +351,7 @@ export function hybridNorthMarket() {
         const mat = new THREE.MeshStandardMaterial({ map: kd.tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, fog: false });
         // December on site: mostly dry straw and grey-green; keep the texture's detail but take its hue from the instance colour
         mat.onBeforeCompile = s3 => { s3.fragmentShader = s3.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-          diffuseColor.rgb = vec3(0.62 + 1.5 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));`); };
+          diffuseColor.rgb = vec3(0.85 + 0.9 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));`); };
         const im = new THREE.InstancedMesh(kd.geo, mat, cnt);
         const cc = new THREE.Color();
         let n2 = 0;
@@ -434,33 +441,107 @@ export function hybridNorthMarket() {
       makeTree(12.4, 25.4, 1.3, 2.1, 'shrub');    // south-west slope: two evergreen shrubs
       makeTree(12.8, 28.1, 1.3, 2.0, 'shrub');
 
-      // ---------- modern village round the site (Microsoft building footprints, ODbL): rendered walls, hipped tile roofs ----------
+      // ---------- modern village round the site (Microsoft building footprints, ODbL; kept only where ESA WorldCover maps
+      // built-up land). Each house stands on the ground under its corners, with a stone plinth down to the lowest corner,
+      // white rendered walls with window and door openings, and a hipped terracotta roof at a real 25-degree pitch.
       {
-        const wallG = [], roofG = [];
-        const box = new THREE.BoxGeometry(1, 1, 1);
-        const hip = new THREE.BufferGeometry();
-        // unit hipped roof over a 1x1 footprint, ridge along x, height 1
-        const hv = new Float32Array([-0.5,0,-0.5, 0.5,0,-0.5, 0.5,0,0.5, -0.5,0,0.5, -0.2,1,0, 0.2,1,0]);
-        hip.setAttribute('position', new THREE.BufferAttribute(hv, 3));
-        hip.setIndex([0,4,5, 0,5,1, 1,5,2, 2,5,4, 2,4,3, 3,4,0]);
-        const hipN = hip.toNonIndexed(); hipN.computeVertexNormals();
-        const huv = new Float32Array(hipN.attributes.position.count * 2);
-        for (let k = 0; k < hipN.attributes.position.count; k++) { huv[k * 2] = hipN.attributes.position.getX(k) * 2; huv[k * 2 + 1] = (hipN.attributes.position.getZ(k) + hipN.attributes.position.getY(k)) * 2; }
-        hipN.setAttribute('uv', new THREE.BufferAttribute(huv, 2));
-        const wallMat = new THREE.MeshStandardMaterial({ map: plasterDiff, color: 0xf2efe8, roughness: 0.9 });
-        const roofMat = new THREE.MeshStandardMaterial({ map: roofDiff, normalMap: roofNor, color: 0xb88068, roughness: 0.85 });
-        const wI = new THREE.InstancedMesh(box, wallMat, houses.length), rI = new THREE.InstancedMesh(hipN, roofMat, houses.length);
-        houses.forEach(([hx, hy, hz, w, l, ang, hh], k) => {
-          const rot = -ang * Math.PI / 180;
-          qq.setFromAxisAngle(up, rot);
-          ps3.set(hx, hy + hh / 2 - 0.6, hz); sc3.set(w, hh + 1.2, l); m4.compose(ps3, qq, sc3); wI.setMatrixAt(k, m4);
-          const longX = w >= l;
-          const q2 = new THREE.Quaternion().setFromAxisAngle(up, rot + (longX ? 0 : Math.PI / 2));
-          ps3.set(hx, hy + hh, hz); sc3.set((longX ? w : l) + 0.5, Math.min(w, l) * 0.28, (longX ? l : w) + 0.5); m4.compose(ps3, q2, sc3); rI.setMatrixAt(k, m4);
-        });
-        wI.receiveShadow = rI.receiveShadow = false;
-        scene.add(wI, rI);
+        const wp = [], wn = [], wu = [], rp = [], rn = [], ru = [];
+        const quad = (arrP, arrN, arrU, a, b, c, d, n, ua, ub, va, vb) => {
+          arrP.push(...a, ...b, ...c, ...a, ...c, ...d);
+          for (let k = 0; k < 6; k++) arrN.push(...n);
+          arrU.push(ua, va, ub, va, ub, vb, ua, va, ub, vb, ua, vb);
+        };
+        const tri = (a, b, c, uvs) => {
+          rp.push(...a, ...b, ...c);
+          const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+          const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+          const l = Math.hypot(...n) || 1; for (let k = 0; k < 3; k++) rn.push(n[0] / l, n[1] / l, n[2] / l);
+          ru.push(...uvs);
+        };
+        for (const [hx, gTop, gMin, hz, w, l, ang, hh] of houses) {
+          const a = -ang * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+          const P2 = (lx, lz) => [hx + lx * ca + lz * sa, hz - lx * sa + lz * ca];
+          const hw = w / 2, hl = l / 2;
+          const cs = [P2(-hw, -hl), P2(hw, -hl), P2(hw, hl), P2(-hw, hl)];
+          const yb = gMin - 0.4, y0 = gTop, y1 = gTop + hh;
+          let uacc = 0;
+          for (let e = 0; e < 4; e++) {
+            const p = cs[e], q = cs[(e + 1) % 4];
+            const ex = q[0] - p[0], ez = q[1] - p[1], el = Math.hypot(ex, ez);
+            const n = [ez / el, 0, -ex / el];
+            // v measured from the ground-floor level: below 0 is plinth
+            quad(wp, wn, wu, [p[0], yb, p[1]], [q[0], yb, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]], n, uacc, uacc + el, yb - y0, y1 - y0);
+            uacc += el + 1.3;
+          }
+          // hipped roof, 25 degree pitch, 0.35 m eaves
+          const ov = 0.35, rw = hw + ov, rl = hl + ov, longX = w >= l;
+          const rh = Math.min(rw, rl) * Math.tan(25 * Math.PI / 180);
+          const E = [P2(-rw, -rl), P2(rw, -rl), P2(rw, rl), P2(-rw, rl)].map(v => [v[0], y1, v[1]]);
+          const ridge = longX ? [P2(-(rw - rl), 0), P2(rw - rl, 0)] : [P2(0, -(rl - rw)), P2(0, rl - rw)];
+          const R0 = [ridge[0][0], y1 + rh, ridge[0][1]], R1 = [ridge[1][0], y1 + rh, ridge[1][1]];
+          const tu = (v) => [v[0] * 1.6, v[2] * 1.6];
+          if (longX) {
+            tri(E[0], R0, R1, [0, 0, 0.5, 1, 1, 1]); tri(E[0], R1, E[1], [0, 0, 1, 1, 1, 0]);
+            tri(E[2], R1, R0, [0, 0, 0.5, 1, 1, 1]); tri(E[2], R0, E[3], [0, 0, 1, 1, 1, 0]);
+            tri(E[1], R1, E[2], [0, 0, 0.5, 1, 1, 0]); tri(E[3], R0, E[0], [0, 0, 0.5, 1, 1, 0]);
+          } else {
+            tri(E[1], R0, E[0], [0, 0, 0.5, 1, 1, 0]); tri(E[3], R1, E[2], [0, 0, 0.5, 1, 1, 0]);
+            tri(E[0], R0, R1, [0, 0, 0.5, 1, 1, 1]); tri(E[0], R1, E[3], [0, 0, 1, 1, 1, 0]);
+            tri(E[2], R1, R0, [0, 0, 0.5, 1, 1, 1]); tri(E[2], R0, E[1], [0, 0, 1, 1, 1, 0]);
+          }
+        }
+        const wg = new THREE.BufferGeometry();
+        wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wg.setAttribute('normal', new THREE.Float32BufferAttribute(wn, 3)); wg.setAttribute('uv', new THREE.Float32BufferAttribute(wu, 2));
+        const rg = new THREE.BufferGeometry();
+        rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('normal', new THREE.Float32BufferAttribute(rn, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2));
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.92, side: THREE.DoubleSide });
+        wallMat.onBeforeCompile = s4 => {
+          s4.vertexShader = s4.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vHu;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvHu = uv;');
+          s4.fragmentShader = s4.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vHu;').replace('#include <map_fragment>', `
+            float u = vHu.x, v = vHu.y;
+            vec3 c = vec3(0.95, 0.93, 0.89);
+            if (v < 0.0) c = vec3(0.62, 0.59, 0.54);                       // stone plinth down to the ground
+            else {
+              float fv = mod(v, 3.1), fu = mod(u, 3.4);
+              bool win = fv > 0.95 && fv < 2.25 && fu > 1.15 && fu < 2.25;   // window openings with dark shutters/glass
+              bool door = v < 2.2 && mod(u + 1.7, 10.2) > 4.6 && mod(u + 1.7, 10.2) < 5.6;
+              if (door) c = vec3(0.30, 0.24, 0.18);
+              else if (win) c = (fu < 1.25 || fu > 2.15 || fv < 1.05) ? vec3(0.80, 0.78, 0.74) : vec3(0.16, 0.17, 0.18);
+              if (v > 0.0 && v < 0.12) c *= 0.85;
+            }
+            diffuseColor.rgb *= c;`);
+        };
+        roofDiff.wrapS = roofDiff.wrapT = THREE.RepeatWrapping; roofNor.wrapS = roofNor.wrapT = THREE.RepeatWrapping;
+        const roofMat = new THREE.MeshStandardMaterial({ map: roofDiff, normalMap: roofNor, color: 0xc98a68, roughness: 0.85, side: THREE.DoubleSide });
+        // roof tiles in world metres
+        for (let k = 0; k < rp.length / 3; k++) { ru[k * 2] = rp[k * 3] / 2.2 + rp[k * 3 + 1] / 2.2; ru[k * 2 + 1] = rp[k * 3 + 2] / 2.2; }
+        rg.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2));
+        scene.add(new THREE.Mesh(wg, wallMat), new THREE.Mesh(rg, roofMat));
       }
+
+      // ---------- olive groves on the plain (ESA WorldCover tree cover, planted in rows 7 m x 6 m) ----------
+      {
+        const od = new Float32Array(olivesBin), no = od.length / 5;
+        if (no) {
+          const crown = new THREE.IcosahedronGeometry(1, 1);
+          const cpp = crown.attributes.position;
+          for (let k = 0; k < cpp.count; k++) { const f = 0.8 + 0.4 * Math.abs(Math.sin(k * 12.9898) * 43758.5453 % 1); cpp.setXYZ(k, cpp.getX(k) * f * 2.3, cpp.getY(k) * f * 1.4 + 2.6, cpp.getZ(k) * f * 2.3); }
+          crown.computeVertexNormals();
+          const trunkG = new THREE.CylinderGeometry(0.16, 0.24, 2.0, 6); trunkG.translate(0, 1.0, 0);
+          const crownMat = new THREE.MeshStandardMaterial({ color: 0x7c8463, roughness: 1, flatShading: false });
+          const trunkMat2 = new THREE.MeshStandardMaterial({ color: 0x5d5246, roughness: 1 });
+          const ci = new THREE.InstancedMesh(crown, crownMat, no), ti = new THREE.InstancedMesh(trunkG, trunkMat2, no);
+          const cc2 = new THREE.Color();
+          for (let k = 0; k < no; k++) {
+            const o = k * 5; qq.setFromAxisAngle(up, od[o + 3]); const sk = od[o + 4];
+            ps3.set(od[o], od[o + 1] - 0.1, od[o + 2]); sc3.set(sk, sk * (0.9 + 0.2 * ((k * 0.37) % 1)), sk);
+            m4.compose(ps3, qq, sc3); ci.setMatrixAt(k, m4); ti.setMatrixAt(k, m4);
+            const sh = 0.85 + 0.25 * ((k * 0.618) % 1); cc2.setRGB(sh, sh, sh * 0.95); ci.setColorAt(k, cc2);
+          }
+          scene.add(ci, ti);
+        }
+      }
+
       // ---------- Temple of Apollo on Temple Hill: the jamesherbst survey of the temple (CC BY 4.0, also used by its own room),
       // seven standing monolithic Doric columns with their architrave as they stand today. Placed at the centre of the
       // OpenStreetMap "Temple of Apollo" way (48.4 m south, 11.7 m west of this survey's origin), its long axis on the
